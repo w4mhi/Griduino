@@ -148,11 +148,11 @@ float fMinHg = 29.4;   // bottom axis of graph, inHg
 // A smaller range makes pressure changes look bigger.
 const float PA_RANGE = 3000.0;   // metric: height of graph = 30 hPa
 const float HG_RANGE = 1.2;      // english: height of graph = 1.2 inHg
-const float PA_RES   = 200.0;    // metric: axis limits are multiples of 2 hPa, so they're even numbers
+const float PA_RES   = 1000.0;   // metric: axis limits are multiples of 10 hPa
 const float HG_RES   = 0.1;      // english: axis limits are multiples of 0.1 inHg
 
 // Number of labeled steps on vertical axis: 3 steps = 10 hPa or 0.4 inHg each
-// (2 steps would be 15 hPa each, which puts an odd number in the middle)
+// (2 steps would be 15 hPa each, which are not multiples of 10)
 const int numScaleSteps = 3;
 
 enum units { eMetric,
@@ -578,9 +578,6 @@ void drawScale() {
     int y = yBot - (graphHeight * step) / numScaleSteps + TEXTHEIGHT / 3;
     if (gUnits == eEnglish) {
       // english: inches mercury (inHg)
-      if (step == 0) {
-        y = yBot - TEXTHEIGHT / 3;   // bottom label sits just above the axis
-      }
       superimposeLabel(MARGIN, y, fMinHg + HG_RANGE * step / numScaleSteps, 1);
     } else {
       // metric: hecto-Pascal (hPa)

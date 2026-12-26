@@ -128,11 +128,10 @@ protected:
   // A smaller range makes pressure changes look bigger.
   const float PA_RANGE = 3000.0;   // metric: height of graph = 30 hPa
   const float HG_RANGE = 1.2;      // english: height of graph = 1.2 inHg
-  const float PA_RES   = 200.0;    // metric: axis limits are multiples of 2 hPa, so they're even numbers
+  const float PA_RES   = 1000.0;   // metric: axis limits are multiples of 10 hPa
   const float HG_RES   = 0.1;      // english: axis limits are multiples of 0.1 inHg
 
   // Number of labeled steps on vertical axis: 3 steps = 10 hPa or 0.4 inHg each
-  // (2 steps would be 15 hPa each, which puts an odd number in the middle)
   const int numScaleSteps = 3;
 
   bool redrawGraph   = true;   // true=request graph be drawn
@@ -178,7 +177,7 @@ protected:
   // clang-format off
 #define numBaroFields 7
   TextField txtBaro[numBaroFields] = {
-      {"Baroduino", -1, gyTitle, cTITLE,   ALIGNCENTER, eFONTSMALLEST},   // [eTitle] screen title, centered
+      {"Barometer", -1, gyTitle, cTITLE,   ALIGNCENTER, eFONTSMALLEST},   // [eTitle] screen title, centered
       {"01-02",     60, 18,      cWARN,    ALIGNLEFT,   eFONTSMALLEST},   // [eDate]
       {"0#",        60, 36,      cWARN,    ALIGNLEFT,   eFONTSMALLEST},   // [eNumSat]
       {"12:34",    276, 18,      cWARN,    ALIGNRIGHT,  eFONTSMALLEST},   // [eTimeHHMM]
@@ -197,7 +196,7 @@ protected:
     printPressure(pascals);
     tickMarks(3, 5);     // draw 8 short ticks every day (24hr/8ticks = 3-hour intervals, 5 px high)
     tickMarks(12, 10);   // draw 2 long ticks every day (24hr/2ticks = 12-hour intervals, 10 px high)
-    setGraphScale();     // update limits on vertical scale
+    setGraphScale();          // update limits on vertical scale
 
     scaleMarks(numScaleSteps * 2, 6);   // minor scale marks: every 5 hPa or 0.2 inHg
     scaleMarks(numScaleSteps, 10);      // major scale marks: every 10 hPa or 0.4 inHg
@@ -371,9 +370,6 @@ protected:
       int y = yBot - (graphHeight * step) / numScaleSteps + TEXTHEIGHT / 3;
       if (!cfgUnits.isMetric) {
         // english: inches mercury (inHg)
-        if (step == 0) {
-          y = yBot - TEXTHEIGHT / 3;   // bottom label sits just above the axis
-        }
         superimposeLabel(MARGIN, y, fMinHg + HG_RANGE * step / numScaleSteps, 1);
       } else {
         // metric: hecto-Pascal (hPa)

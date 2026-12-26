@@ -142,8 +142,6 @@ public:
       baro->setPressureOversampling(BMP3_OVERSAMPLING_4X);
       baro->setIIRFilterCoeff(BMP3_IIR_FILTER_COEFF_7);   // was 3, too busy
       baro->setOutputDataRate(BMP3_ODR_50_HZ);
-      // logger.fencepost("model_baro.h", __LINE__);
-        *****/
 
       /*****
         // ----- Settings from Adafruit example
@@ -186,7 +184,7 @@ public:
         logger.log(BARO, ERROR, "ID = 0x56-0x58 = a BMP 280");
         break;
       case 0x60:
-        logger.log(BARO, ERROR, "ID = 0x60 = a BME 280");
+        logger.log(BARO, ERROR, "ID = 0x60 = a BME 280 or 390");
         break;
       case 0x61:
         logger.log(BARO, ERROR, "ID = 0x61 = a BME 680");
