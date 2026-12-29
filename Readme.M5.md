@@ -34,7 +34,9 @@ The GPS and grid calculations are shared with the original Griduino. The screens
 Prices are from 2026-12-29, without shipping. You also need a USB cable to install Griduino, and a soldering iron for the header pins.
 
 > [!NOTE]
-> **About the barometer:** Griduino on the Tab5 reads only the BMP180 (or the older BMP085). Adafruit no longer sells either one, and its newer BMP280, BMP388 and BMP390 boards **do not work** with this version yet. The three BMP180 boards above are from other sellers and have not been tried with Griduino. Check the stock and that the board accepts 3.3 V. Our own tests used the BMP180 on Adafruit's 10-DOF board, [product 1604](https://www.adafruit.com/product/1604), which is no longer sold.
+> **About the barometer:** Griduino on the Tab5 supports the BMP180 (and the older BMP085). Adafruit no longer sells either one, and its newer BMP280, BMP388 and BMP390 boards do not work with this version. The three BMP180 boards above are from other sellers and have not been tried with Griduino, so check the stock and that the board accepts 3.3 V. Our own tests used the BMP180 on Adafruit's 10-DOF board, [product 1604](https://www.adafruit.com/product/1604), which is no longer sold.
+>
+> Would you like support for another barometer? Please ask. This is one of several projects we work on, so time is limited, but if the part is in stock we will be glad to help as time allows.
 
 ### Wiring diagram
 
