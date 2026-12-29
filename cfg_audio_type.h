@@ -103,26 +103,34 @@ protected:
   // clang-format on
 
   // ---------- local functions for this derived class ----------
+  void announceExample() {
+    // use as many digits as the user has chosen for grid crossings
+    int digits = model->compare4digits ? 4 : 6;
+    char newGrid[7];
+    grid.calcLocator(newGrid, model->gLatitude, model->gLongitude, digits);
+    announceGrid(newGrid, digits);   // Morse code OR speech
+  }
+
   void setMorse() {
     logger.log(CONFIG, INFO, "->->-> Clicked MORSE CODE button.");
     selectedAudio = MORSE;
     updateScreen();   // update UI before the long pause to send sample audio
 
     // announce grid name for an audible example of this selection
-    char newGrid4[7];
-    grid.calcLocator(newGrid4, model->gLatitude, model->gLongitude, 4);
-    announceGrid(newGrid4, 4);   // announce 4-digit grid by Morse code
+    announceExample();
   }
 
   void setSpeech() {
     logger.log(CONFIG, INFO, "->->-> Clicked SPEECH button.");
+#if defined(GRIDUINO_TAB5)
+    selectedAudio = SPEECH;   // works on this hardware
+#else
     selectedAudio = MORSE;   // 2024-01-03 disabled "SPEECH" temporarily because it's a crasher
+#endif
     updateScreen();          // update UI before the long pause to send sample audio
 
     // announce grid square for an audible example of this selection
-    char newGrid4[7];
-    grid.calcLocator(newGrid4, model->gLatitude, model->gLongitude, 4);
-    announceGrid(newGrid4, 4);   // announce 4-digit grid by Morse code OR speech
+    announceExample();
   }
 
   void setNone() {
@@ -250,6 +258,10 @@ void ViewCfgAudioType::loadConfig() {
         this->selectedAudio = MORSE;
         break;
       case SPEECH:
+#if defined(GRIDUINO_TAB5)
+        this->selectedAudio = SPEECH;
+        break;
+#endif
         //this->selectedAudio = SPEECH;   // 2024-01-03 disabled "SPEECH" temporarily because it's a crasher
         logger.log(AUDIO, INFO, "Ignored SPEECH audio output");
         return; // debug - do nothing until SPEECH is working (this is the least confusing behavior)

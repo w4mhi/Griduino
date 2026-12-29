@@ -406,6 +406,12 @@ void announceGrid(const String gridName, int length) {
       sendMorseGrid6( grid );
       break;
     case ViewCfgAudioType::SPEECH:
+#if defined(GRIDUINO_TAB5)
+      if (!dacSpeech.say(grid)) {     // plays in the background
+        sendMorseGrid6(grid);         // voice files are not installed
+      }
+      break;
+#endif
       for (uint ii=0; ii<strlen(grid); ii++) {
 
         char myfile[32];
@@ -947,7 +953,9 @@ void loop() {
       logger.fencepost("Griduino.ino new grid4",__LINE__);  // debug
 
       viewMgr.refreshView();         // update display so they can see new grid while listening to audible announcement
-      announceGrid(newGrid6, 4);     // announce with Morse code or speech, according to user's config
+      if (model->compare4digits) {
+        announceGrid(newGrid6, 4);   // announce with Morse code or speech, according to user's config
+      }                              // else the 6-digit name is announced below, on the next pass
 
       Location whereAmI;
       model->makeLocation(&whereAmI);

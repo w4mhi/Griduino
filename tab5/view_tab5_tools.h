@@ -38,8 +38,8 @@ struct Tab5Access {
   static void saveVolume() { volumeView.saveConfig(); }
 
   // the rest is in view_tab5_settings.h
-  static bool isMorse();
-  static void setMorse(bool on);
+  static int announceType();   // 0=Morse, 1=speech, 2=silent
+  static void setAnnounceType(int type);
   static void set4Digits(bool on);
   static void setMetric(bool on);
   static void setSimulator(bool on);

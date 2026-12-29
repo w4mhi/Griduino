@@ -27,12 +27,12 @@ extern ViewTab5Home homeView;
 extern WatchdogTimer wdt;
 
 // ========== the original settings ============================
-bool Tab5Access::isMorse() { return cfgAudioType.selectedAudio == ViewCfgAudioType::MORSE; }
-void Tab5Access::setMorse(bool on) {
-  if (on) {
-    cfgAudioType.setMorse();   // plays an example
-  } else {
-    cfgAudioType.setNone();
+int Tab5Access::announceType() { return cfgAudioType.selectedAudio; }
+void Tab5Access::setAnnounceType(int type) {
+  switch (type) {
+  case ViewCfgAudioType::MORSE: cfgAudioType.setMorse(); break;     // plays an example
+  case ViewCfgAudioType::SPEECH: cfgAudioType.setSpeech(); break;   // same
+  default: cfgAudioType.setNone(); break;
   }
   cfgAudioType.saveConfig();
 }
@@ -96,7 +96,7 @@ protected:
          ID_VOLUME_UP,
          ID_MUTE,
          ID_MAINTENANCE,
-         ID_MORSE      = 10,   // the first choice is +0, the next is +1, ...
+         ID_ANNOUNCE   = 10,   // the first choice is +0, the next is +1, ...
          ID_DIGITS     = 20,
          ID_BRIGHTNESS = 30,
          ID_UNITS      = 40,
@@ -134,7 +134,7 @@ protected:
     tab5PageBox(PC_INK, LEFT + 296, y + 24, 8, 44, 0);
     button(ID_MUTE, LEFT + 376, y, 140, HEIGHT, "Mute", Tab5Access::isMuted());
 
-    choice(ID_MORSE, LEFT, 1, "Announce a new grid", Tab5Access::isMorse() ? 0 : 1, "Morse", "Silent");
+    choice(ID_ANNOUNCE, LEFT, 1, "Announce a new grid", Tab5Access::announceType(), "Morse", "Speech", "Silent");
     choice(ID_DIGITS, LEFT, 2, "Which grids", model->compare4digits ? 0 : 1, "4 digits", "6 digits");
     choice(ID_BRIGHTNESS, LEFT, 3, "Brightness", homeView.getBrightness(), "Low", "Medium", "High");
     choice(ID_UNITS, RIGHT_COLUMN, 0, "Units", cfgUnits.isMetric ? 1 : 0, "Miles", "Kilometers");
@@ -157,11 +157,13 @@ protected:
       }
       volumeChanged = true;
       if (!Tab5Access::isMuted()) {
-        announceGrid("hi", 4);   // audible example
+        // audible example: speech says the new volume
+        announceGrid((Tab5Access::announceType() == ViewCfgAudioType::SPEECH) ? String(Tab5Access::volumeLevel()) : String("hi"), 4);
       }
       break;
-    case ID_MORSE: Tab5Access::setMorse(true); break;
-    case ID_MORSE + 1: Tab5Access::setMorse(false); break;
+    case ID_ANNOUNCE:
+    case ID_ANNOUNCE + 1:
+    case ID_ANNOUNCE + 2: Tab5Access::setAnnounceType(id - ID_ANNOUNCE); break;
     case ID_DIGITS: Tab5Access::set4Digits(true); break;
     case ID_DIGITS + 1: Tab5Access::set4Digits(false); break;
     case ID_BRIGHTNESS:

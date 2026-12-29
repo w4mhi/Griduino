@@ -16,5 +16,6 @@ public:
   bool begin() { return true; }
   bool play(const char *filename);   // blocking: returns when playback is finished
   bool play(const String filename) { return play(filename.c_str()); }
+  bool say(const char *text);   // letters and digits as one sound; returns immediately, false=file is missing
   bool getInfo(WaveInfo *pInfo, const char *filename);
 };

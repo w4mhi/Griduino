@@ -55,6 +55,9 @@ void tab5Begin() {
   M5.begin(cfg);
   M5.Display.setRotation(3);
   M5.Display.fillScreen(TFT_BLACK);
+  auto speaker          = M5.Speaker.config();
+  speaker.magnification = 8;   // full volume = full signal; the library's own setting reaches only half
+  M5.Speaker.config(speaker);
   M5.Speaker.begin();
   flushMutex = xSemaphoreCreateMutex();
 
@@ -289,8 +292,9 @@ bool tab5IsPcmPlaying() { return M5.Speaker.isPlaying((uint8_t)PCM_CHANNEL) > 0;
 void tab5StopPcm() { M5.Speaker.stop((uint8_t)PCM_CHANNEL); }
 
 void tab5SetVolume(int percent) {
-  // the speaker's loudness follows the square of this setting
-  M5.Speaker.setVolume((uint8_t)(255.0f * sqrtf(constrain(percent, 0, 99) / 99.0f)));
+  // The wiper positions are 4 dB apart, which is too quiet at the low end for this small speaker,
+  // so use 2 dB steps: signal = sqrt(position). The library squares its volume, hence the 4th root.
+  M5.Speaker.setVolume((uint8_t)(255.0f * powf(constrain(percent, 0, 99) / 99.0f, 0.25f)));
 }
 
 // open a WAV file and leave the file position at the first sample
@@ -328,6 +332,39 @@ bool AudioQSPI::getInfo(WaveInfo *pInfo, const char *filename) {
   return (bool)openWave(pInfo, filename);
 }
 
+bool AudioQSPI::say(const char *text) {
+  const int rate = 16000;             // all voice files have the same rate
+  const int gap  = rate * 120 / 1000;   // silence after each letter
+  char filename[32];
+  WaveInfo info;
+
+  size_t total = 0;
+  for (const char *p = text; *p; p++) {
+    snprintf(filename, sizeof(filename), "/audio/%c.wav", tolower(*p));
+    if (!openWave(&info, filename) || info.numSamples <= 0 || info.samplesPerSec != rate) {
+      return false;
+    }
+    total += info.numSamples + gap;
+  }
+  int16_t *samples = total ? tab5AllocPcm(total) : nullptr;
+  if (!samples) {
+    return false;
+  }
+  memset(samples, 0, total * sizeof(int16_t));
+  size_t used = 0;
+  for (const char *p = text; *p; p++) {
+    snprintf(filename, sizeof(filename), "/audio/%c.wav", tolower(*p));
+    fs::File file = openWave(&info, filename);
+    if (!file || used + info.numSamples + gap > total) {
+      free(samples);
+      return false;
+    }
+    file.read((uint8_t *)&samples[used], info.numSamples * sizeof(int16_t));
+    used += info.numSamples + gap;
+  }
+  tab5PlayPcm(samples, total, rate);   // replaces Morse code or speech that is still playing
+  return true;
+}
 bool AudioQSPI::play(const char *filename) {
   WaveInfo info;
   fs::File file = openWave(&info, filename);
