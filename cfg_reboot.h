@@ -84,10 +84,17 @@ protected:
   static constexpr int nRebootValues = 5;
   TextField txtValues[nRebootValues] = {
       //  text                                 x, y       color
+#if defined(GRIDUINO_TAB5)
+      {"Restart",                             -1, gyTitle,cTITLE,  ALIGNCENTER, eFONTSMALLEST},   // [TITLE] centered
+      {"This option restarts Griduino.",      -1, yRow2+4,cLABEL,  ALIGNCENTER, eFONTSMALLEST},   // [LINE1] centered
+      {"Settings are kept.",                left, yRow3,  cVALUE,  ALIGNLEFT,   eFONTSMALL},      // [LINE2]
+      {"Restart now?",                      left, yRow4,  cVALUE,  ALIGNLEFT,   eFONTSMALL},      // [LINE3]
+#else
       {"Firmware Update",                     -1, gyTitle,cTITLE,  ALIGNCENTER, eFONTSMALLEST},   // [TITLE] centered
       {"This option starts bootloader mode.", -1, yRow2+4,cLABEL,  ALIGNCENTER, eFONTSMALLEST},   // [LINE1] centered
       {"Do you have a UF2 file?",           left, yRow3,  cVALUE,  ALIGNLEFT,   eFONTSMALL},      // [LINE2]
       {"Do you want to install it?",        left, yRow4,  cVALUE,  ALIGNLEFT,   eFONTSMALL},      // [LINE3]
+#endif
       {PROGRAM_VERDATE,                       -1, yRow9,  cFAINT,  ALIGNCENTER, eFONTSMALLEST},   // [COMPILED]
   };
 
@@ -100,7 +107,11 @@ enum buttonID {
     // label           origin      size   {   touch-target     }
     // text             x,y         w,h   {   x,y        w,h   }, radius, color,      functionID
       {"Cancel",       32,yRow5,  110,80, {  0,yRow5-5, 140,110 }, radius, cBUTTONLABEL, eCANCEL},
+#if defined(GRIDUINO_TAB5)
+      {"Restart",     170,yRow5,  110,80, {180,yRow5-5, 140,110 }, radius, cBUTTONLABEL, eREBOOT},
+#else
       {"Install UF2", 170,yRow5,  110,80, {180,yRow5-5, 140,110 }, radius, cBUTTONLABEL, eREBOOT},
+#endif
   };
   // clang-format on
 
@@ -111,6 +122,10 @@ enum buttonID {
     delay(100);                                      // allow time for Serial to send message
 
     this->clearScreen(this->background);   // clear screen and post message
+
+#if defined(GRIDUINO_TAB5)
+    ESP.restart();   // new firmware is installed over USB, there is no UF2 bootloader
+#else
 
     const int left = 28;   // x: left text edge
     // const int top  = 40;   // y: top text row (unused)
@@ -164,6 +179,7 @@ enum buttonID {
     //    the reset button on the Feather M4.
     *(volatile uint32_t*)(HSRAM_ADDR + HSRAM_SIZE - 4) = 0xf01669ef;
     NVIC_SystemReset();   
+#endif
   }
   void fCancel() {
     logger.log(CONFIG, INFO, "->->-> Clicked CANCEL button.");

@@ -366,10 +366,12 @@ const int elements7 = sizeof(stroke7) / sizeof(stroke7[0]);
 
 void ViewScreen1::startView(int totalDelayMsec) {
   // ----- init TFT backlight
+#if !defined(GRIDUINO_TAB5)
   pinMode(TFT_BL, OUTPUT);
-  analogWrite(TFT_BL, 0xC0);    // backlight 75% brightness to reduce glare, screen is mostly white
+#endif
+  setBacklight(0xC0);           // backlight 75% brightness to reduce glare, screen is mostly white
   clearScreen(ILI9341_WHITE);   // white background except backlight is 75%
-  analogWrite(TFT_BL, 0xFF);    // restore full brightness for other not-so-glaring views
+  setBacklight(0xFF);           // restore full brightness for other not-so-glaring views
 }
 bool ViewScreen1::continueViewing() {
   // play entire animation once

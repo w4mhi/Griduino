@@ -133,6 +133,8 @@
 
 #if defined(SAMD_SERIES)
   #warning ----- Compiling for Arduino Feather M4 Express -----
+#elif defined(GRIDUINO_TAB5)
+  // M5Stack Tab5, see tab5/platformio.ini
 #elif defined(ARDUINO_ARCH_ESP32)
   #warning ----- Compiling for ESP32 -----
 #elif defined(ARDUINO_ADAFRUIT_FEATHER_RP2040)
@@ -343,6 +345,11 @@ BarometerModel baroModel;   // create instance of the model
 //==============================================================
 
 // define the screen sequence
+#if defined(GRIDUINO_TAB5)
+#include "tab5/view_tab5_home.h"   // full-size home screen
+#include "tab5/view_tab5_tools.h"  // tools
+#include "tab5/view_tab5_settings.h"  // settings and maintenance
+#endif
 #include "view_order.h"   // every view object, the order to show them, and the view manager
 
 //==============================================================
@@ -358,7 +365,7 @@ void adjustBrightness() {
   // increment display brightness
   gCurrentBrightnessIndex = (gCurrentBrightnessIndex + 1) % gNumLevels;   // incr index
   int brightness          = gaBrightness[gCurrentBrightnessIndex];        // look up brightness
-  analogWrite(TFT_BL, brightness);                                        // write to hardware
+  setBacklight(brightness);                                               // write to hardware
   logger.log(SCREEN, INFO, "Set brightness %d", brightness);
 }
 
@@ -515,12 +522,18 @@ uint viewHelpTimeout = 8;             // seconds to show Help screen at startup
 void setup() {
 
   // ----- read the watchdog's reset cause FIRST, before anything else can disturb it
+#if defined(GRIDUINO_TAB5)
+  tab5Begin();                        // power, screen, speaker, GPS pins
+#endif
+
   wdt.readBootCause();                // save RSTC->RCAUSE, and save checkpoint
   wdt.setCheckpoint(CHK_SETUP);       // also refreshes our boot record and its checksum (does not start watchdog timer)
 
   // ----- init TFT backlight
+#if !defined(GRIDUINO_TAB5)
   pinMode(TFT_BL, OUTPUT);
-  analogWrite(TFT_BL, 255);           // set backlight to full brightness
+#endif
+  setBacklight(255);                  // set backlight to full brightness
 
   // ----- start the watchdog first in setup() to protect hangs in GPS, flash,
   // or barometer setup. Be sure to or feed it during any slow initialization steps.
@@ -533,8 +546,10 @@ void setup() {
 
   // ----- deselect barometer before using the SPI bus it shares with the display
   // On the Feather M4, this is the same pin as the little red LED, so don't use that LED
+#if !defined(GRIDUINO_TAB5)
   pinMode(BMP_CS, OUTPUT);
   digitalWrite(BMP_CS, HIGH);
+#endif
 
   // ----- init TFT display
   tft.begin();                        // initialize TFT display
@@ -578,6 +593,10 @@ void setup() {
   // ----- init GPS, giving it a 20-second head start during splash+help delays
   modelGPS.begin();
 
+#if defined(GRIDUINO_TAB5)
+  homeView.loadConfig();              // restore home view and day/night, before anything is shown
+#endif
+
   // ----- first screen (splash)
   wdt.setCheckpoint(CHK_SPLASH);
   showSplashScreen();                 // display very first screen, an animation splash at startup
@@ -585,7 +604,9 @@ void setup() {
 
   // ----- second screen (help)
   viewHelpTimer = 0;                  // start counting time for user to read the hint screen
+#if !defined(GRIDUINO_TAB5)           // Tab5 has visible buttons, so it goes straight to the home screen
   viewMgr.showView(HELP_VIEW);        // select very second screen shown at startup
+#endif
 
   // ----- read ATSHA204 chip to get serial number, PCB revision, coin battery sensor
   //pcb.begin();    // todo: figure out why this freezes on Help screen on some hardware
@@ -620,7 +641,9 @@ void setup() {
   // todo - Griduino PCB v7 has I2C volume control
 #else
   // Griduino PCB v4 has DS1804 volume control using SPI
+  #if !defined(GRIDUINO_TAB5)
   pinMode(PIN_VCS, OUTPUT);           // fix bug that somehow forgets this is an output pin
+  #endif
 
   volume.unlock();                    // unlock digipot (in case someone else, like an example pgm, has locked it)
   volume.setToZero();                 // set digipot hardware to match its ctor (wiper=0) because the chip cannot be read
@@ -635,6 +658,8 @@ void setup() {
     // Only set DAC resolution on devices that have a DAC
     analogWriteResolution(12);        // 1..32, sets DAC output resolution to 12 bit (4096 levels)
                                       // because Feather M4 maximum output resolution is 12 bit
+  #endif
+  #if defined(SAMD_SERIES) || defined(GRIDUINO_TAB5)
     dacMorse.setup();                 // required Morse Code initialization
     dacMorse.dump();                  // debug
   
@@ -659,6 +684,7 @@ void setup() {
   }
 
   // ----- init BMP388 or BMP390 barometer
+#if HAS_BAROMETER
   if (baroModel.begin()) {
     // success
   } else {
@@ -679,12 +705,17 @@ void setup() {
     }
   }
 
+#endif
+
   rcWatchdog = wdt.startWatchdog();  // todo: move this to start of setup() after debugging why some hardware does permanent restarts
 
   // ----- all done with setup, show opening view screen
   // at this point, we finished showing the splash screen
   // next up is the Help screen which is already in progress
   // by virtue of waitForSerial()
+#if defined(GRIDUINO_TAB5)
+  viewMgr.showView(GRID_VIEW);
+#endif
 }
 
 //=========== main work loop ===================================
@@ -1017,7 +1048,9 @@ void loop() {
 
     // log this pressure reading only if the time-of-day is correct and initialized
     if (timeStatus() == timeSet) {
+      #if HAS_BAROMETER
       baroModel.logPressure(rightnow);
+      #endif
       //redrawGraph = true;             // request draw graph
       nextSavePressure = date.nextFifteenMinuteMark( rightnow ); // production
       //nextSavePressure = date.nextOneMinuteMark( rightnow );   // debug
@@ -1038,6 +1071,10 @@ void loop() {
 
   // small activity bar crawls along bottom edge to give
   // a sense of how frequently the main loop is executing
+#if defined(GRIDUINO_TAB5)
+  homeView.handleButtons();           // Home, Mode, Tools, Night
+#endif
+
   wdt.setCheckpoint(CHK_CRAWLER);
   showActivityBar(tft.height()-1, ILI9341_RED, viewMgr.current()->background);
 }

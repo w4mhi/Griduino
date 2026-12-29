@@ -75,6 +75,10 @@ enum VIEW_INDEX {
   STATUS_VIEW,           // .  size and scale of this grid
   TEN_MILE_ALERT_VIEW,   // .  microwave rover view
   TIME_VIEW,             // 25 GMT clock
+#if defined(GRIDUINO_TAB5)
+  TOOLS_VIEW,            // .  menu of tools
+  MAINTENANCE_VIEW,      // .  clear track, restart, reformat
+#endif
 };
 // clang-format on
 

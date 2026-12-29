@@ -69,7 +69,8 @@
 */
 #if defined(__SAMD51__)
 // No warning, this code supports SAMD51.
-// todo: elif defined(ARDUINO_ARCH_ESP32)
+#elif defined(GRIDUINO_TAB5)
+// Supported by tab5/lib/Tab5Hardware/src/Adafruit_SleepyDog.h
 #else
 #error This example is for SAMD51 boards such as the Feather M4 Express
 #endif
@@ -162,7 +163,11 @@ private:
       case CAUSE_POR:     return "Power up";          // POR
       case CAUSE_BO_CORE: return "Brown-out, core";   // BO_CORE 
       case CAUSE_BO_VDD:  return "Brown-out, Vdd";    // BO_VDD
+#if defined(GRIDUINO_TAB5)
+      case CAUSE_NVM:     return "Program crash";     // ESP32 panic
+#else
       case CAUSE_NVM:     return "NVM reset";         // NVM
+#endif
       case CAUSE_EXT:     return "Reset button";      // EXT
       case CAUSE_WDT:     return "Watchdog";          // WDT
       case CAUSE_SYST:    return "Software restart";  // SYST
@@ -266,6 +271,14 @@ public:
   }
 
   // ========== watchdog control, with checking ==========
+  bool isHardwareRunning() {
+#if defined(GRIDUINO_TAB5)
+    return Watchdog.isRunning();
+#else
+    return WDT->CTRLA.bit.ENABLE || WDT->CTRLA.bit.ALWAYSON;
+#endif
+  }
+
   bool startWatchdog() {
     if (WDT_PERIOD_MS <= 0 || WDT_PERIOD_MS > 16000) {
       logger.log(WATCHD, ERROR, "WDT_PERIOD_MS out of range 1..16000: %d", WDT_PERIOD_MS);
@@ -278,7 +291,7 @@ public:
       wdtEnabled = false;
       return false;
     }
-    if (!WDT->CTRLA.bit.ENABLE && !WDT->CTRLA.bit.ALWAYSON) {
+    if (!isHardwareRunning()) {
       logger.log(WATCHD, ERROR, "Watchdog.enable() returned OK but WDT hardware is not enabled");
       wdtEnabled = false;
       return false;
@@ -294,12 +307,14 @@ public:
   }
 
   bool stopWatchdog() {
+#if !defined(GRIDUINO_TAB5)
     if (WDT->CTRLA.bit.ALWAYSON) {
       logger.log(WATCHD, ERROR, "Control bit WDT ALWAYSON is set; the watchdog cannot be disabled until next reset");
       return false;
     }
+#endif
     Watchdog.disable();
-    if (WDT->CTRLA.bit.ENABLE) {
+    if (isHardwareRunning()) {
       logger.log(WATCHD, ERROR, "Watchdog.disable() did not stop the WDT hardware");
       return false;
     }

@@ -47,6 +47,18 @@ ViewEvents        eventsView(&tft, EVENTS_VIEW);
 ViewGridCompass   compassView(&tft, COMPASS_VIEW);
 ViewGridCrossings gridCrossingsView(&tft, GRID_CROSSINGS_VIEW);
 ViewGridMain      gridView(&tft, GRID_VIEW);            // <-- this is the primary navigation view
+#if defined(GRIDUINO_TAB5)
+ViewTab5Home      homeView(&tft, GRID_VIEW);            // <-- and this takes its place on the Tab5
+ViewTab5Tools     tab5Tools(&tft, TOOLS_VIEW);          // these replace the views with the same ID
+ViewTab5Compass   tab5Compass(&tft, COMPASS_VIEW);
+ViewTab5Time      tab5Time(&tft, TIME_VIEW);
+ViewTab5Satellites tab5Satellites(&tft, SAT_COUNT_VIEW);
+ViewTab5Altitude  tab5Altitude(&tft, ALTIMETER_VIEW);
+ViewTab5GridSize  tab5GridSize(&tft, STATUS_VIEW);
+ViewTab5TenMile   tab5TenMile(&tft, TEN_MILE_ALERT_VIEW);
+ViewTab5Settings  tab5Settings(&tft, CFG_VOLUME);       // the first settings view, so the gear opens it
+ViewTab5Maintenance tab5Maintenance(&tft, MAINTENANCE_VIEW);
+#endif
 ViewHelp          helpView(&tft, HELP_VIEW);
 ViewSatCount      satCountView(&tft, SAT_COUNT_VIEW);
 ViewScreen1       screen1View(&tft, SCREEN1_VIEW);      // show animated splash screen at startup
@@ -60,12 +72,21 @@ ViewVolume        volumeView(&tft, CFG_VOLUME);
 // list of all views for the view manager, in any order
 // clang-format off
 View *allViews[] = {
+#if defined(GRIDUINO_TAB5)
+    // the first view with a matching ID is used, so these take the place of the ones below
+    &homeView,           &tab5Tools,         &tab5Compass,
+    &tab5Time,           &tab5Satellites,    &tab5GridSize,
+    &tab5TenMile,        &tab5Settings,      &tab5Maintenance,
+  #if !HAS_BAROMETER
+    &tab5Altitude,       // with a barometer, the original has more to offer
+  #endif
+#endif
     &altimeterView,      &baroView,          &batteryView,
     &cfgAudioType,       &cfgAnnouncements,  &cfgGPS,
     &cfgGpsReset,        &cfgNMEA,           &cfgReboot,
     &cfgReformat,        &cfgRotation,       &cfgUnits,
     &cfgWatchdog,        &eventsView,        &compassView,
-    &gridCrossingsView,  &gridView,          &helpView,
+    &gridView,           &gridCrossingsView, &helpView,
     &satCountView,       &screen1View,       &splashView,
     &statusView,         &tenMileAlertView,  &timeView,
     &volumeView,

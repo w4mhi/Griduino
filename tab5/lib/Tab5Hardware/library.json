@@ -1,0 +1,7 @@
+{
+  "name": "Tab5Hardware",
+  "version": "0.1.0",
+  "description": "Replaces Griduino's Feather M4 hardware libraries on the M5Stack Tab5",
+  "platforms": "espressif32",
+  "frameworks": "arduino"
+}

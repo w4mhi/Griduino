@@ -50,6 +50,9 @@ public:
   }
 
   float readCoinBatteryVoltage() {
+#if defined(GRIDUINO_TAB5)
+    return 0.0;   // the GPS coin battery is not wired to the Tab5
+#else
 
     int coin_adc       = analogRead(BATTERY_ADC);
     float coin_voltage = (float)coin_adc * voltsPerSample;
@@ -57,6 +60,7 @@ public:
     return coin_voltage;   // production release
     // return GOOD_BATTERY_MINIMUM - 0.1;     // debug - show yellow icon
     // return WARNING_BATTERY_MINIMUM - 0.1;   // debug - show red icon
+#endif
   }
 
 };   // end class BatteryVoltage

@@ -30,15 +30,18 @@
 #include "TextField.h"   // Optimize TFT display text for proportional fonts
 #include "view.h"        // Base class for all views
 #include "view_manager.h"   // decides which view to show next
+#include "model_watchdog.h"   // *all* of our logic Watchdog timer
 // #include "SdFat_format/SdFat_format.h"   // Adafruit FAT formatter: provides format_fat12(), check_fat12()
 
 // ========== extern ===========================================
+extern WatchdogTimer wdt;         // Griduino.ino
 extern void ff_setup(void);       // ff_SdFat_Format.cpp
 extern void format_fat12(void);   // ff_SdFat_format.cpp
 extern void check_fat12(void);    // ff_SdFat_format.cpp
 
 // ========== class ViewCfgReformat =================================
 class ViewCfgReformat : public View {
+  friend struct Tab5Access;   // the M5Stack Tab5 pages use the same functions
 public:
   // ---------- public interface ----------
   // This derived class must implement the public interface:
@@ -174,6 +177,7 @@ protected:
       tft->print(ii);
       tft->print(" ");
       delay(1200);
+      wdt.feedWatchdogNow();   // all the messages together take longer than the watchdog allows
     }
   }
 

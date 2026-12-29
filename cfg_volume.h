@@ -49,6 +49,7 @@ extern AudioQSPI dacSpeech;   // spoken word (so we can play speech sample)
 
 // ========== class ViewVolume =================================
 class ViewVolume : public View {
+  friend struct Tab5Access;   // the M5Stack Tab5 pages use the same functions
 public:
   // ---------- public interface ----------
   // This derived class must implement the public interface:
@@ -138,8 +139,10 @@ protected:
 #if defined(ARDUINO_ADAFRUIT_FEATHER_RP2040)
     // todo - add code to control new I2C volume control chip
 #else
+#if !defined(GRIDUINO_TAB5)
 #define PIN_VCS A1   // chip select pin for DS1804 volume control via SPI
     pinMode(PIN_VCS, OUTPUT);   // fix bug that somehow forgets this is an output pin
+#endif
     volume.unlock();            // enable (set low)
     volume.setWiperPosition(wiperPosition);
 #endif

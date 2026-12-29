@@ -125,6 +125,7 @@ struct t_mtab morsetable[] = {
     {PROSIGN_AS, 0b100010},
 };
 
+#if !defined(GRIDUINO_TAB5)   // the ESP32 core has its own dtostrf()
 // Convert float to string
 // Replacement 'dtostrf()' so we can print floating point varables
 // From: https://forum.arduino.cc/index.php?topic=349764.15
@@ -154,6 +155,7 @@ char *dtostrf(double val, signed char width, unsigned char prec, char *sout) {
   }
   return sout;
 }
+#endif
 
 void DACMorseSender::setup() {
   // ----- DAC settings
@@ -194,6 +196,7 @@ void DACMorseSender::setup() {
   }
 }
 
+#if !defined(GRIDUINO_TAB5)   // Tab5 version is at the end of this file
 void DACMorseSender::send_dit() {
   DACMorseSender::stop();   // don't let the ISR and blocking code both drive the DAC
   float val;
@@ -244,6 +247,8 @@ void DACMorseSender::send_word_space() {
   int msec = (int)1000.0 * wordSpace;
   delay(msec);
 }
+
+#endif
 
 char getPattern(char c) {
   for (unsigned int ii = 0; ii < N_MORSE; ii++) {
@@ -304,14 +309,14 @@ void DACMorseSender::dump() {
   logger.log(AUDIO, INFO, ". DAC sizeWavetable(%d)", sizeWavetable);
   logger.log(AUDIO, INFO, ". DAC dacAmplitude(%d)", dacAmplitude);
   logger.log(AUDIO, INFO, ". DAC dacOffset(%d)", dacOffset);
-  logger.log(AUDIO, INFO, ". DAC fFrequency(%s Hz)", fFrequency, 1);
+  logger.logFloat(AUDIO, INFO, ". DAC fFrequency(%s Hz)", fFrequency, 1);
   logger.log(AUDIO, INFO, ". DAC sizeWavetable(%d samples)", sizeWavetable);
-  logger.log(AUDIO, INFO, ". DAC dacSampleTime(%s usec)", dacSampleTime, 1);
-  logger.log(AUDIO, INFO, ". Morse WPM(%s)", wpm, 1);
-  logger.log(AUDIO, INFO, ". Morse fDitDuration(%s sec)", fDitDuration, 5);
+  logger.logFloat(AUDIO, INFO, ". DAC dacSampleTime(%s usec)", dacSampleTime, 1);
+  logger.logFloat(AUDIO, INFO, ". Morse WPM(%s)", wpm, 1);
+  logger.logFloat(AUDIO, INFO, ". Morse fDitDuration(%s sec)", fDitDuration, 5);
   logger.log(AUDIO, INFO, ". Morse iDitDuration(%d msec)", iDitDuration);
-  logger.log(AUDIO, INFO, ". Morse letterSpace(%s sec)", letterSpace, 5);
-  logger.log(AUDIO, INFO, ". Morse wordSpace float(%s sec)", wordSpace, 3);
+  logger.logFloat(AUDIO, INFO, ". Morse letterSpace(%s sec)", letterSpace, 5);
+  logger.logFloat(AUDIO, INFO, ". Morse wordSpace float(%s sec)", wordSpace, 3);
   int msec = (int)1000.0 * wordSpace;
   logger.log(AUDIO, INFO, ". Morse wordSpace int (%d msec)", msec);
   logger.log(AUDIO, INFO, ". Morse cyclesPerDit(%d)", cyclesPerDit);
@@ -319,6 +324,7 @@ void DACMorseSender::dump() {
   logger.log(AUDIO, INFO, "End settings.");
 }
 
+#if !defined(GRIDUINO_TAB5)
 // =============================================================
 //    Non-blocking sender, driven by TC4 timer interrupt
 // =============================================================
@@ -561,3 +567,121 @@ void DACMorseSender::stop() {
   while (isr::active) {
   }
 }
+
+#else
+// =============================================================
+//    M5Stack Tab5: the whole message is computed first, then
+//    played in the background by the speaker driver
+// =============================================================
+#include <Tab5.h>
+
+namespace {
+
+const uint32_t SAMPLE_RATE = 16000;                    // Hz
+const int RAMP_SAMPLES     = SAMPLE_RATE * 5 / 1000;   // 5 msec fade in/out
+const float AMPLITUDE      = 30000;                    // slightly less than 2^15
+const int MAX_MESSAGE      = 64;                       // longest message for startSending()
+
+// Spacing, in dits. Same as the Feather version above.
+const int ELEMENT_GAP = 1;    // between dits and dahs within a letter
+const int LETTER_GAP  = 4;    // between letters
+const int WORD_GAP    = 10;   // between words
+
+class MorseAudio {
+public:
+  int16_t *samples = nullptr;   // nullptr = only measure the length
+  size_t length    = 0;
+  float step       = 0;   // radians per sample
+  int ditSamples   = 0;
+
+  void tone(int dits) {
+    int count = dits * ditSamples;
+    for (int ii = 0; samples && ii < count; ii++) {
+      float envelope       = min(1.0f, (float)min(ii, count - 1 - ii) / RAMP_SAMPLES);
+      samples[length + ii] = (int16_t)(AMPLITUDE * envelope * sinf(fmodf(step * ii, 2.0f * (float)PI)));
+    }
+    length += count;
+  }
+  void silence(int dits) {
+    int count = dits * ditSamples;
+    if (samples) {
+      memset(&samples[length], 0, count * sizeof(int16_t));
+    }
+    length += count;
+  }
+  void message(const String &text) {
+    length = 0;
+    for (int ii = 0; ii < (int)text.length() && ii < MAX_MESSAGE; ii++) {
+      char c = text.charAt(ii);
+      if (c == ' ') {
+        silence(WORD_GAP - LETTER_GAP);   // letter gap was already added
+        continue;
+      }
+      for (uint8_t pattern = (uint8_t)getPattern(c); pattern > 1; pattern >>= 1) {
+        tone((pattern & 1) ? 3 : 1);
+        silence((pattern >> 1) > 1 ? ELEMENT_GAP : LETTER_GAP);
+      }
+    }
+  }
+};
+
+}   // namespace
+
+void DACMorseSender::startSending() {
+  Serial.printf("Start sending morse %.1f wpm, %.0f Hz: %s\n", wpm, fFrequency, message.c_str());
+
+  MorseAudio audio;
+  audio.step       = 2.0f * (float)PI * fFrequency / SAMPLE_RATE;
+  audio.ditSamples = (int)(SAMPLE_RATE * 1.2f / max(5.0f, wpm));   // dit = 1200/wpm msec
+  audio.message(message);                                          // measure
+  if (audio.length == 0) {
+    stop();
+    return;
+  }
+  audio.samples = tab5AllocPcm(audio.length);
+  if (!audio.samples) {
+    logger.log(AUDIO, ERROR, "Not enough memory for Morse message");
+    return;
+  }
+  audio.message(message);   // fill in
+  tab5PlayPcm(audio.samples, audio.length, SAMPLE_RATE);
+}
+
+bool DACMorseSender::isBusy() {
+  return tab5IsPcmPlaying();
+}
+
+void DACMorseSender::stop() {
+  tab5StopPcm();
+}
+
+// ----- blocking elements, used by sendBlocking() and unit tests
+static void playElement(float frequency, float wpm, int dits) {
+  MorseAudio audio;
+  audio.step       = 2.0f * (float)PI * frequency / SAMPLE_RATE;
+  audio.ditSamples = (int)(SAMPLE_RATE * 1.2f / max(5.0f, wpm));
+  audio.samples    = tab5AllocPcm(dits * audio.ditSamples);
+  if (audio.samples) {
+    audio.tone(dits);
+    tab5PlayPcm(audio.samples, audio.length, SAMPLE_RATE);
+  }
+  delay(dits * audio.ditSamples * 1000 / SAMPLE_RATE);
+}
+void DACMorseSender::send_dit() {
+  playElement(fFrequency, wpm, 1);
+  send_dit_space();
+}
+void DACMorseSender::send_dah() {
+  playElement(fFrequency, wpm, 3);
+  send_dit_space();
+}
+void DACMorseSender::send_dit_space() {
+  delay(iDitDuration);
+}
+void DACMorseSender::send_letter_space() {
+  delay((int)(1000.0 * letterSpace));
+}
+void DACMorseSender::send_word_space() {
+  delay((int)(1000.0 * wordSpace));
+}
+#endif

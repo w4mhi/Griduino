@@ -68,8 +68,31 @@ On-board lights:
 #define SD_CD  10   // SD card detect pin - Feather
 #define SD_CCS 11   // SD card select pin - Feather
 
+#elif defined(GRIDUINO_TAB5)
+// M5Stack Tab5: the display, touch and audio are handled by tab5/lib/Tab5Hardware,
+// so these pin numbers are only placeholders for the constructors
+#define TFT_BL -1
+#define TFT_CS -1
+#define TFT_DC -1
+#define BMP_CS -1
+
 #else
 #warning You need to define pins for your SPI bus hardware
+#endif
+
+// ------- Barometer
+#if defined(GRIDUINO_TAB5)
+#define HAS_BAROMETER 0   // none connected yet
+#else
+#define HAS_BAROMETER 1
+#endif
+
+// ------- TFT backlight, 0..255
+#if defined(GRIDUINO_TAB5)
+#include <Tab5.h>
+inline void setBacklight(int brightness) { tab5SetBacklight(brightness); }
+#else
+inline void setBacklight(int brightness) { analogWrite(TFT_BL, brightness); }
 #endif
 
 // ------- TFT 4-Wire Resistive Touch Screen configuration parameters
@@ -83,6 +106,17 @@ On-board lights:
 #define Y_MIN_OHMS 100   // Expected range on touchscreen's Y-axis readings
 #define Y_MAX_OHMS 900
 
+#if defined(GRIDUINO_TAB5)
+#define PIN_XP       -1
+#define PIN_XM       -1
+#define PIN_YP       -1
+#define PIN_YM       -1
+#define PIN_NEOPIXEL -1
+#define NUMPIXELS    0
+#define PIN_VCS      0
+#define PIN_VUD      0
+#define PIN_VINC     0
+#else
 // ---------- Touch Screen pins - Feather M4
 #define PIN_XP      A3     // Touchscreen X+ can be a digital pin
 #define PIN_XM      A4     // Touchscreen X- must be an analog pin, use "An" notation
@@ -108,3 +142,4 @@ On-board lights:
 #define PIN_VCS A1   // volume chip select
 #define PIN_VUD A2   // volume up/down
 #define PIN_VINC 6   // volume increment, Feather M4 Express
+#endif

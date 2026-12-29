@@ -209,6 +209,9 @@ protected:
   }
 
   void syncBarometerToGPS() {
+#if !HAS_BAROMETER
+    return;   // nothing to synchronize
+#endif
     int count          = 0;                                   // loop counter for debug
     float baroAltitude = baroModel.getAltitude(sealevelPa);   // meters
     float gpsAltitude  = model->gAltitude;                    // meters
@@ -262,12 +265,16 @@ void ViewAltimeter::updateScreen() {
   float altFeet   = altMeters * feetPerMeters;
   // altMeters += 2000;              // debug, helps test layout with large numbers
   // altFeet += 2000;                // debug
+#if !HAS_BAROMETER
+  txtAltimeter[eBaroValue].print("--");
+#else
   if (cfgUnits.isMetric) {
     int precision = (abs(altMeters) < 10) ? 1 : 0;
     txtAltimeter[eBaroValue].print(altMeters, precision);
   } else {
     txtAltimeter[eBaroValue].print(altFeet, 0);
   }
+#endif
 
   // if (lost GPS position lock)
   // todo - maybe the 'sync' button should be disabled when GPS is lost
@@ -417,7 +424,7 @@ void ViewAltimeter::loadConfig() {
   int result = config.readConfig((byte *)&tempPressure, sizeof(tempPressure));
   if (result) {
     this->sealevelPa = tempPressure;
-    logger.log(CONFIG, INFO, "Loaded sea level pressure: %s", this->sealevelPa, 1);
+    logger.logFloat(CONFIG, INFO, "Loaded sea level pressure: %s", this->sealevelPa, 1);
   } else {
     logger.log(CONFIG, ERROR, "Failed to load sea level pressure, re-initializing config file");
     saveConfig();

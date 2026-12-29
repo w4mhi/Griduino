@@ -258,7 +258,11 @@ protected:
     }
 
     txtBaro[eTitle].print();
+#if HAS_BAROMETER
     txtBaro[valPressure].print(fPressure, decimals);
+#else
+    txtBaro[valPressure].print("--");
+#endif
     txtBaro[unitPressure].print(sUnits);
   }
 

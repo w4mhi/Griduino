@@ -38,6 +38,7 @@ extern int fGetDataSource();             // Griduino.ino
 
 // ========== class ViewCfgGPS ==============================
 class ViewCfgGPS : public View {
+  friend struct Tab5Access;   // the M5Stack Tab5 pages use the same functions
 public:
   // ---------- public interface ----------
   // This derived class must implement the public interface:
