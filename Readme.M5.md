@@ -20,16 +20,29 @@ The GPS and grid calculations are shared with the original Griduino. The screens
 
 ## Hardware
 
-| Part | Notes |
-|---|---|
-| M5Stack Tab5 | The version with the ESP32-P4 |
-| [Adafruit Ultimate GPS, product 746](https://www.adafruit.com/product/746) | Connected with four wires |
-| microSD card, FAT32 | Optional, for saving tracks and for the map |
-| BMP180 barometer | Optional. Tested with Adafruit's 10-DOF board, [product 1604](https://www.adafruit.com/product/1604), which is no longer sold |
+### Bill of materials
+
+| Qty | Part | Where | Notes |
+|---|---|---|---|
+| 1 | M5Stack Tab5, with ESP32-P4 | [M5Stack store](https://shop.m5stack.com/products/m5stack-tab5-iot-development-kit-esp32-p4), [specifications](https://docs.m5stack.com/en/core/Tab5) | The *Tab5 Kit* (K145) includes a battery; the *Tab5* (C145) does not |
+| 1 | Adafruit Ultimate GPS, PA1616S | [Adafruit 746](https://www.adafruit.com/product/746), $29.95 | Solder on the included header pins |
+| 1 | Jumper wires, female to male, pack of 40 | [Adafruit 826](https://www.adafruit.com/product/826), $3.95 | Male end into the Tab5, female end onto the header pins |
+| 1 | BMP180 barometer board (optional) | [SK Pang](https://www.skpang.co.uk/products/barometric-pressure-sensor-bmp180-breakout) (UK), [Soldered](https://soldered.com/products/pressure-temperature-sensor-bmp180-breakout) (EU), [GY-68 on Amazon](https://www.amazon.com/GalaxyElec-1pcs-lot-Pressure-Sensor/dp/B082HTWD36) | See the note below |
+| 1 | microSD card, FAT32 (optional) | Any store | For saving tracks and for the map |
+| 1 | CR1220 coin cell (optional) | [Adafruit 380](https://www.adafruit.com/product/380), $0.95, or any store | Keeps the GPS clock and satellite data while the power is off |
+
+Prices are from 2026-12-29, without shipping. You also need a USB cable to install Griduino, and a soldering iron for the header pins.
+
+> [!NOTE]
+> **About the barometer:** Griduino on the Tab5 reads only the BMP180 (or the older BMP085). Adafruit no longer sells either one, and its newer BMP280, BMP388 and BMP390 boards **do not work** with this version yet. The three BMP180 boards above are from other sellers and have not been tried with Griduino. Check the stock and that the board accepts 3.3 V. Our own tests used the BMP180 on Adafruit's 10-DOF board, [product 1604](https://www.adafruit.com/product/1604), which is no longer sold.
+
+### Wiring diagram
+
+![Wiring of the GPS and barometer to ExtPort1](docs/img/tab5/wiring.svg)
 
 ### GPS wiring
 
-Connect the GPS to **ExtPort1**, the 10-hole socket next to the microSD slot. You need wires with male pins at the Tab5 end.
+Connect the GPS to **ExtPort1**, the 10-hole socket next to the microSD slot.
 
 | GPS pin | Tab5 label |
 |---|---|

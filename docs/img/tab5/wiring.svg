@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 500" width="840" height="500" font-family="Helvetica, Arial, sans-serif" font-size="17" fill="#111">
+  <title>Wiring of the GPS and barometer to ExtPort1 of the M5Stack Tab5</title>
+  <rect width="840" height="500" fill="#fff"/>
+
+  <g fill="#f4f4f4" stroke="#111" stroke-width="2">
+    <rect x="30" y="60" width="200" height="400" rx="6"/>
+    <rect x="590" y="60" width="220" height="200" rx="6"/>
+    <rect x="590" y="280" width="220" height="180" rx="6"/>
+  </g>
+  <g font-weight="bold" text-anchor="middle">
+    <text x="130" y="30">M5Stack Tab5</text>
+    <text x="130" y="50">ExtPort1</text>
+    <text x="700" y="45">GPS, Adafruit 746</text>
+    <text x="700" y="486">BMP180 barometer (optional)</text>
+  </g>
+
+  <g text-anchor="end" font-weight="bold">
+    <text x="218" y="106">3V3</text>
+    <text x="218" y="146">GND</text>
+    <text x="218" y="206">G49</text>
+    <text x="218" y="246">G50</text>
+    <text x="218" y="386">G0</text>
+    <text x="218" y="426">G1</text>
+  </g>
+  <g>
+    <text x="602" y="106">VIN</text>
+    <text x="602" y="146">GND</text>
+    <text x="602" y="206">TX</text>
+    <text x="602" y="246">RX</text>
+    <text x="602" y="306">VIN</text>
+    <text x="602" y="346">GND</text>
+    <text x="602" y="386">SDA</text>
+    <text x="602" y="426">SCL</text>
+  </g>
+
+  <!-- wires: lines that cross without a dot are not connected -->
+  <g fill="none" stroke-width="3">
+    <path stroke="#c62828" d="M230 100 H590 M390 100 V300 H590"/>
+    <path stroke="#111"    d="M230 140 H590 M440 140 V340 H590"/>
+    <path stroke="#2e7d32" d="M230 200 H590"/>
+    <path stroke="#ef6c00" d="M230 240 H590"/>
+    <path stroke="#1565c0" d="M230 380 H590"/>
+    <path stroke="#6a1b9a" d="M230 420 H590"/>
+  </g>
+  <circle cx="390" cy="100" r="6" fill="#c62828"/>
+  <circle cx="440" cy="140" r="6" fill="#111"/>
+
+  <g font-size="14" fill="#444" text-anchor="middle">
+    <text x="300" y="92">3.3 V power</text>
+    <text x="300" y="132">ground</text>
+    <text x="300" y="192">GPS to Tab5</text>
+    <text x="300" y="232">Tab5 to GPS</text>
+    <text x="300" y="372">I²C data</text>
+    <text x="300" y="412">I²C clock</text>
+  </g>
+</svg>
