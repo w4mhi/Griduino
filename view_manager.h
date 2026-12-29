@@ -78,6 +78,7 @@ enum VIEW_INDEX {
 #if defined(GRIDUINO_TAB5)
   TOOLS_VIEW,            // .  menu of tools
   MAINTENANCE_VIEW,      // .  clear track, restart, reformat
+  TRACK_VIEW,            // .  save the track to the SD card
 #endif
 };
 // clang-format on

@@ -7,6 +7,7 @@
 */
 
 #include "view_tab5_page.h"         // base class
+#include "view_tab5_track.h"        // save to the SD card
 #include "view_sat_count.h"         // history of satellites
 #include "view_ten_mile_alert.h"    // starting point
 #include "cfg_volume.h"             // volume, for the summary
@@ -67,15 +68,14 @@ public:
   }
 
 protected:
-  void tile(int column, int row, int viewID, const char *name, const char *value, bool live = true, int columns = 1) {
+  void tile(int column, int row, int viewID, const char *name, const char *value, bool live = true) {
     const int w = 341, h = 190, gap = 16;
     int x = 24 + column * (w + gap);
     int y = 96 + row * (h + gap);
-    int ww = columns * w + (columns - 1) * gap;
-    tab5PageBox(PC_BUTTON, x, y, ww, h);
+    tab5PageBox(PC_BUTTON, x, y, w, h);
     tab5PageText(PF_R40, PC_INK, x + 24, y + 30, name);
     tab5PageText(PF_B52, live ? PC_NUMBER : PC_SOFT, x + 24, y + 98, value);
-    tab5PageTouchArea(viewID, x, y, ww, h);
+    tab5PageTouchArea(viewID, x, y, w, h);
   }
 
   void build() override {
@@ -126,16 +126,17 @@ protected:
     tile(2, 1, TEN_MILE_ALERT_VIEW, "Ten-mile alert", s, hasFix());
 
     if (Tab5Access::isMuted()) {
-      snprintf(s, sizeof(s), "Muted, %s", cfgUnits.isMetric ? "kilometers" : "miles");
+      strcpy(s, "Muted");
     } else {
-      snprintf(s, sizeof(s), "Volume %d, %s", Tab5Access::volumeLevel(), cfgUnits.isMetric ? "kilometers" : "miles");
+      snprintf(s, sizeof(s), "Volume %d", Tab5Access::volumeLevel());
     }
 #if HAS_BAROMETER
-    tile(0, 2, BARO_VIEW, "Barometer", "");
-    tile(1, 2, CFG_VOLUME, "Settings", "");
-#else
-    tile(0, 2, CFG_VOLUME, "Settings", s, true, 2);
+#warning "The Tools page has no room yet for a Barometer tile (BARO_VIEW)"
 #endif
+    tile(1, 2, CFG_VOLUME, "Settings", s);
+
+    const SdState card = tab5SdState();
+    tile(0, 2, TRACK_VIEW, "Save track", ViewTab5Track::summary(s, sizeof(s)), card == SD_IN || card == SD_SAVING);
     tile(2, 2, MAINTENANCE_VIEW, "Maintenance", PROGRAM_VERSION, false);
   }
 

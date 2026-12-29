@@ -9,6 +9,7 @@
 
 #include <Tab5Home.h>
 #include <Tab5Page.h>
+#include <Tab5TrackFile.h>
 #include "constants.h"        // Griduino constants and colors
 #include "logger.h"           // conditional printing to Serial port
 #include "grid_helper.h"      // lat/long conversion routines
@@ -109,8 +110,8 @@ protected:
       snprintf(clock, sizeof(clock), "%02d:%02d UTC", hour(), minute());
     }
     tab5PageText(PF_R36, PC_SOFT, 1080, 24, clock, PA_RIGHT);
-    const bool card = tab5IsSdCardIn();
-    tab5PageText(PF_R36, card ? PC_KEY : PC_ALERT, 872, 24, card ? "SD IN" : "NO SD", PA_RIGHT);
+    const int card = tab5SdState();
+    tab5PageText(PF_R36, tab5SdColor(card), 872, 24, tab5SdText(card), PA_RIGHT);
   }
 
   // a button; the text of a selected one is black on a bright background

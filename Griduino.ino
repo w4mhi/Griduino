@@ -966,6 +966,9 @@ void loop() {
       trail.saveGPSBreadcrumbTrail();   // entered new 4-digit grid
 
       model->save();                 // entered new 4-digit grid
+#if defined(GRIDUINO_TAB5)
+      tab5AutoSaveTrack();            // to the SD card, in the background
+#endif
 
     } else if (model->enteredNewGrid6()) {
       wdt.setCheckpoint(CHK_SAY_GRID6);
@@ -982,6 +985,9 @@ void loop() {
       // ALSO when entering a 6-digit grid: tell the model to save itself!
       // It's the _model_ that puts up the starting location at next power-up 
       model->save();                  // entered new 6-digit grid 
+#if defined(GRIDUINO_TAB5)
+      tab5AutoSaveTrack();            // to the SD card, in the background
+#endif
     }
   }
 

@@ -3,6 +3,7 @@
 #include "Tab5Page.h"
 #include "Tab5.h"
 #include "Tab5Private.h"
+#include "Tab5TrackFile.h"
 #include <M5Unified.h>
 
 // ========== fonts, made by tab5/fonts/make_fonts.py ==========
@@ -107,6 +108,7 @@ static int text(HomeFont &f, uint32_t c, int x, int y, const char *s, textdatum_
 static const textdatum_t CENTER = textdatum_t::baseline_center;
 static const textdatum_t RIGHT  = textdatum_t::baseline_right;
 
+static uint32_t pageColor(int c);
 static uint32_t rgb(uint32_t c) { return canvas.color888(c >> 16, (c >> 8) & 255, c & 255); }
 
 // "CN88 17.0", centered
@@ -305,7 +307,7 @@ void tab5DrawHome(const HomeData &d, const HomeTrackPoint *track, int trackLengt
   canvas.fillRect(0, 0, BUTTONS_X, SCREEN_H, TFT_BLACK);
   text(R36, d.warnStatus ? color->warn : color->soft, 32, 14, d.status);
   text(R36, color->soft, BUTTONS_X - 32, 14, d.clock, RIGHT);
-  text(R36, d.sdCard ? color->key : color->alert, BUTTONS_X - 240, 14, d.sdCard ? "SD IN" : "NO SD", RIGHT);
+  text(R36, pageColor(tab5SdColor(d.sdCard)), BUTTONS_X - 240, 14, tab5SdText(d.sdCard), RIGHT);
   switch (d.mode) {
   case HOME_COUNTDOWN: drawCountdownView(d); break;
   case HOME_MAP: drawMapView(d, track, trackLength); break;
@@ -332,6 +334,18 @@ enum { STEP_TEXT,
 struct PageButton {
   int16_t id, x, y, w, h;
 };
+const char *tab5SdText(int state) {
+  switch (state) {
+  case SD_IN: return "SD IN";
+  case SD_SAVING: return "SAVING";
+  case SD_FAILED: return "SD ERR";
+  default: return "NO SD";
+  }
+}
+int tab5SdColor(int state) {
+  return (state == SD_IN) ? PC_KEY : (state == SD_SAVING) ? PC_WARN : PC_ALERT;
+}
+
 static const int MAX_STEPS = 180, MAX_BUTTONS = 32;
 static PageStep *steps = nullptr, *drawnSteps = nullptr;
 static int numSteps = 0, numDrawnSteps = -1;

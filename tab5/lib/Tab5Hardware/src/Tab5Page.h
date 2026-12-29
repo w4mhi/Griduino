@@ -42,4 +42,6 @@ void tab5PageDisc(int color, int x, int y, int radius);
 void tab5PageTriangle(int color, int x0, int y0, int x1, int y1, int x2, int y2);
 void tab5PageTouchArea(int id, int x, int y, int w, int h);   // id must be 1 or more
 void tab5PageEnd(bool force);                                 // force=draw even if nothing has changed
+const char *tab5SdText(int state);   // "SD IN" and so on, for the top line
+int tab5SdColor(int state);
 int tab5TakePageTap();                                        // returns id of the area that was tapped, once

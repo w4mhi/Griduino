@@ -170,7 +170,7 @@ protected:
       snprintf(d.clock, sizeof(d.clock), "%02d:%02d UTC", hour(), minute());
     }
 
-    d.sdCard = tab5IsSdCardIn();
+    d.sdCard = tab5SdState();
 
     // ----- track, as positions within the present grid square
     const double north = floor(lat) + 1.0;

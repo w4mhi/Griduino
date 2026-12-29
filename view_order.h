@@ -58,6 +58,7 @@ ViewTab5GridSize  tab5GridSize(&tft, STATUS_VIEW);
 ViewTab5TenMile   tab5TenMile(&tft, TEN_MILE_ALERT_VIEW);
 ViewTab5Settings  tab5Settings(&tft, CFG_VOLUME);       // the first settings view, so the gear opens it
 ViewTab5Maintenance tab5Maintenance(&tft, MAINTENANCE_VIEW);
+ViewTab5Track     tab5Track(&tft, TRACK_VIEW);
 #endif
 ViewHelp          helpView(&tft, HELP_VIEW);
 ViewSatCount      satCountView(&tft, SAT_COUNT_VIEW);
@@ -76,7 +77,7 @@ View *allViews[] = {
     // the first view with a matching ID is used, so these take the place of the ones below
     &homeView,           &tab5Tools,         &tab5Compass,
     &tab5Time,           &tab5Satellites,    &tab5GridSize,
-    &tab5TenMile,        &tab5Settings,      &tab5Maintenance,
+    &tab5TenMile,        &tab5Settings,      &tab5Maintenance, &tab5Track,
   #if !HAS_BAROMETER
     &tab5Altitude,       // with a barometer, the original has more to offer
   #endif
