@@ -520,3 +520,119 @@ void tab5SetNight(bool night) {
   }
   tab5Unlock();
 }
+
+// ========== startup animation ================================
+static void pushArea(int x, int y, int w, int h) {   // from the canvas to the screen
+  int right  = min(x + w, SCREEN_W);
+  int bottom = min(y + h, SCREEN_H);
+  x          = max(x, 0);
+  y          = max(y, 0);
+  if (x >= right || y >= bottom) {
+    return;
+  }
+  M5.Display.setClipRect(x, y, right - x, bottom - y);
+  canvas.pushSprite(0, 0);
+  M5.Display.clearClipRect();
+}
+
+// One piece of a thick line with smooth edges. The library's own version rounds to whole pixels,
+// which makes a curve of many short pieces look bumpy. "ink" remembers how much each pixel is
+// covered (0..255), so that overlapping pieces don't build up at the edges.
+static void penStroke(uint8_t *ink, float x0, float y0, float x1, float y1, float radius, uint32_t c) {
+  const int left = max(0, (int)(min(x0, x1) - radius - 1)), right = min(SCREEN_W - 1, (int)(max(x0, x1) + radius + 2));
+  const int top = max(0, (int)(min(y0, y1) - radius - 1)), bottom = min(SCREEN_H - 1, (int)(max(y0, y1) + radius + 2));
+  const float dx = x1 - x0, dy = y1 - y0, length2 = dx * dx + dy * dy;
+  for (int y = top; y <= bottom; y++) {
+    for (int x = left; x <= right; x++) {
+      float along   = (length2 > 0) ? constrain(((x - x0) * dx + (y - y0) * dy) / length2, 0.0f, 1.0f) : 0.0f;
+      float ex      = x - x0 - along * dx;
+      float ey      = y - y0 - along * dy;
+      int covered   = (int)(255.0f * constrain(radius + 0.5f - sqrtf(ex * ex + ey * ey), 0.0f, 1.0f));
+      uint8_t &have = ink[y * SCREEN_W + x];
+      if (covered > have) {
+        // the part that was still free is now covered for this fraction
+        float k   = (float)(covered - have) / (255 - have);
+        auto old  = canvas.readPixelRGB(x, y);
+        auto part = [&](int from, int to) { return (int)lroundf(from + k * (to - from)); };
+        canvas.drawPixel(x, y, canvas.color888(part(old.R8(), c >> 16), part(old.G8(), (c >> 8) & 255), part(old.B8(), c & 255)));
+        have = covered;
+      }
+    }
+  }
+}
+
+// The pen draws in the canvas, which is copied to the screen around the pen.
+// The bright dot is only on the screen, so the next copy removes it.
+void tab5PlayBoot(const HomeTrackPoint *path, const int *strokeLengths, int numStrokes, const char *title, const char *version) {
+  uint8_t *ink = prepare() ? (uint8_t *)heap_caps_calloc(SCREEN_W, SCREEN_H, MALLOC_CAP_SPIRAM) : nullptr;
+  if (!ink) {
+    return;
+  }
+  const int LEFT = 340, RIGHT_SIDE = 940, TOP = 108, BOTTOM = 612;   // grid square, as in the original logo
+  const int PEN = 13, DOT = 19;
+  bool skip     = false;
+  auto pause    = [&](int msec) {
+    for (uint32_t start = millis(); !skip && millis() - start < (uint32_t)msec; delay(2)) {
+      M5.update();
+      skip = (M5.Touch.getCount() > 0);   // a tap shows the finished picture
+    }
+  };
+
+  tab5Lock();
+  canvas.fillScreen(TFT_BLACK);
+  M5.Display.fillScreen(TFT_BLACK);
+
+  // ----- grid lines grow from the middle
+  const int FRAMES = 24;
+  for (int ii = 1; ii <= FRAMES; ii++) {
+    float k = 1.0f - powf(1.0f - (float)ii / FRAMES, 3);   // fast start, soft landing
+    int dx = (int)(426 * k), dy = (int)(318 * k);
+    for (int y : {TOP, BOTTOM}) {
+      canvas.fillRect(640 - dx, y - 2, 2 * dx, 4, rgb(color->line));
+      if (!skip) {
+        M5.Display.fillRect(640 - dx, y - 2, 2 * dx, 4, rgb(color->line));
+      }
+    }
+    for (int x : {LEFT, RIGHT_SIDE}) {
+      canvas.fillRect(x - 2, 360 - dy, 4, 2 * dy, rgb(color->line));
+      if (!skip) {
+        M5.Display.fillRect(x - 2, 360 - dy, 4, 2 * dy, rgb(color->line));
+      }
+    }
+    pause(12);
+  }
+
+  // ----- the road that forms a letter G
+  const int EDGE  = DOT + 4;
+  int count       = 0;
+  float previousX = path[0].x, previousY = path[0].y;
+  for (int stroke = 0; stroke < numStrokes; stroke++) {
+    for (int ii = 0; ii < strokeLengths[stroke]; ii++, path++) {
+      penStroke(ink, previousX, previousY, path->x, path->y, PEN, color->key);
+      if (!skip) {
+        int x = min(previousX, path->x) - EDGE, y = min(previousY, path->y) - EDGE;
+        pushArea(x, y, fabsf(path->x - previousX) + 2 * EDGE + 1, fabsf(path->y - previousY) + 2 * EDGE + 1);
+        M5.Display.fillSmoothCircle(path->x, path->y, DOT, rgb(color->ink));
+      }
+      previousX = path->x;
+      previousY = path->y;
+      if (++count % 2 == 0) {
+        pause(10);
+      }
+    }
+    pause(60);
+  }
+
+  pushArea(previousX - EDGE, previousY - EDGE, 2 * EDGE + 1, 2 * EDGE + 1);   // the dot has left the screen
+  int width = max(text(B52, color->ink, LEFT + 32, 34, title), text(R36, color->soft, LEFT + 32, 638, version));
+  if (skip) {
+    pushArea(0, 0, SCREEN_W, SCREEN_H);
+  } else {
+    pushArea(LEFT + 32, 24, width + 8, 72);   // sending only the text is much faster
+    pushArea(LEFT + 32, 628, width + 8, 60);
+  }
+  tab5Unlock();
+  free(ink);
+  pause(300);   // it also stays on the screen while setup() continues
+  showAll = true;   // the next page replaces everything
+}

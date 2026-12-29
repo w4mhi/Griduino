@@ -54,6 +54,7 @@ struct HomeData {
 
 void tab5SetBacklight(int brightness);   // Tab5.cpp
 void tab5SetNight(bool night);   // colors for Home, buttons and the older screens
+void tab5PlayBoot(const HomeTrackPoint *path, const int *strokeLengths, int numStrokes, const char *title, const char *version);   // path in pixels
 void tab5ShowHome();             // Home takes over the screen
 bool tab5IsImageShown();
 void tab5ShowImage();            // the older 320x240 screens take over

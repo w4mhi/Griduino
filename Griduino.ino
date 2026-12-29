@@ -349,6 +349,7 @@ BarometerModel baroModel;   // create instance of the model
 #include "tab5/view_tab5_home.h"   // full-size home screen
 #include "tab5/view_tab5_tools.h"  // tools
 #include "tab5/view_tab5_settings.h"  // settings and maintenance
+#include "tab5/view_tab5_boot.h"  // startup animation
 #endif
 #include "view_order.h"   // every view object, the order to show them, and the view manager
 
@@ -495,10 +496,12 @@ void showSplashScreen() {
 
   viewMgr.showView(SCREEN1_VIEW);     // select animated splash screen, play entire animation once
 
+#if !defined(GRIDUINO_TAB5)           // Tab5 is ready sooner, and does not need to wait for USB
   while (waitSplashScreen <= 10) {    // idle any remaining time after showing animation
       delay(50);
       wdt.feedWatchdogNow();
   }
+#endif
 }
 
 // ----- console Serial port setup AND animated splash screen
@@ -580,7 +583,9 @@ void setup() {
   // ----- init serial monitor (do not "Serial.print" or "logger.log" before this, it won't show up in console)
   Serial.begin(115200);               // init for debugging in the Arduino IDE
 
+#if !defined(GRIDUINO_TAB5)           // on the Tab5, this would only delay the first picture
   waitForSerial(2);                   // briefly wait for developer to connect debugging console
+#endif
 
   // now that Serial is ready and connected (or we gave up)...
   logger.log(CONFIG, CONSOLE, PROGRAM_TITLE " " PROGRAM_VERSION " " HARDWARE_VERSION);  // Report our program name to console
