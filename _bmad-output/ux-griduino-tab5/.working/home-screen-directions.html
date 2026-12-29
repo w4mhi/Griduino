@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Griduino on Tab5: home screen directions</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{background:#d9dcd6;color:#1c211d;font:16px/1.45 "Helvetica Neue",Arial,sans-serif;padding:20px}
+.bar{display:flex;gap:28px;flex-wrap:wrap;width:1280px;margin:0 auto 14px;align-items:center}
+.bar fieldset{border:0;display:flex;gap:4px;align-items:center}.bar legend{float:left;margin-right:8px;font-weight:600}
+.bar button{font:inherit;min-height:44px;padding:0 14px;border:1px solid #7c857d;background:#eef0ec;cursor:pointer}
+.bar button[aria-pressed=true]{background:#1c211d;color:#fff}
+#note{width:1280px;margin:14px auto;max-width:none}
+/* ---- device, exact Tab5 pixels ---- */
+#t{--bg:#000;--ink:#fff;--soft:#a9b8b0;--line:#4a5a52;--key:#19e34a;--num:#ffe14a;--me:#fff;--trail:#28d7e6;--btn:#16201b;--warn:#ff9d2e;
+width:1280px;height:720px;margin:auto;position:relative;background:var(--bg);color:var(--ink);overflow:hidden}
+#t.night{--ink:#c4683a;--soft:#87462a;--line:#4a2415;--key:#e07a3c;--num:#e07a3c;--me:#e07a3c;--trail:#8a4526;--btn:#170a05;--warn:#e07a3c}
+#t>*,#t section>*{position:absolute}
+#t section{inset:0}#t section[hidden]{display:none}
+.nav{right:0;top:0;width:176px;height:720px;display:grid;grid-template-rows:repeat(4,1fr);gap:4px;background:var(--bg)}
+.nav div{background:var(--btn);display:flex;align-items:center;justify-content:center;font-size:34px;color:var(--soft)}
+.nav .on{color:var(--ink);box-shadow:inset 8px 0 var(--key)}
+.st{left:32px;top:14px;width:1040px;display:flex;justify-content:space-between;font-size:36px;color:var(--soft)}
+.key{color:var(--key);font-weight:700}.num{color:var(--num);font-weight:700}.soft{color:var(--soft)}
+.r{text-align:right}.c{text-align:center}svg{overflow:visible}
+</style></head><body>
+<div class="bar">
+<fieldset id="dir"><legend>Direction</legend><button data-v="a">A: Grid and next line</button><button data-v="b">B: Countdown</button><button data-v="c">C: Wide map</button></fieldset>
+<fieldset id="gps"><legend>GPS</legend><button data-v="fix">Driving</button><button data-v="stop">Parked</button><button data-v="none">No fix</button></fieldset>
+<fieldset id="lum"><legend>Light</legend><button data-v="day">Day</button><button data-v="night">Night</button></fieldset></div>
+<div id="t"><div class="st"><span id="sat"></span><span id="utc">17:24 UTC</span></div>
+<section id="a"></section><section id="b"></section><section id="c"></section>
+<div class="nav"><div class="on">Home</div><div id="mode" role="button" tabindex="0" style="flex-direction:column;cursor:pointer;line-height:1.3">Mode<span id="mn" style="font-size:28px;color:var(--key)"></span></div><div>Tools</div><div id="lt" role="button" tabindex="0" style="cursor:pointer">Night</div></div></div>
+<p id="note"></p>
+<script>
+const s={dir:'a',gps:'fix',lum:'day'},$=i=>document.getElementById(i);
+const notes={a:'A keeps the grid box you already know, makes your grid readable at a glance, and adds the line you will cross next.',
+b:'B answers one question: how long until the next grid? It is the fastest to read, but hides the shape of your trip.',
+c:'C gives the whole screen to the grid and your track. It is best when parked or for a passenger; the figures are smaller.'};
+const at=(x,y,z,cls,txt,ex='')=>`<div class="${cls}" style="left:${x}px;top:${y}px;font-size:${z}px;line-height:1;${ex}">${txt}</div>`;
+function box(x,y,w,h){const live=s.gps!='none',px=x+w*.86,py=y+h*.25;
+return `<svg style="left:0;top:0" width="1104" height="720"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="var(--line)" stroke-width="4"/>
+${live?`<path d="M${x+w*.99} ${y+h*.95} C${x+w*.8} ${y+h*.8} ${x+w*.93} ${y+h*.5} ${px} ${py}" fill="none" stroke="var(--trail)" stroke-width="7"/><path d="M${px} ${py-30} l22 52 -22 -13 -22 13z" fill="var(--me)"/>
+${s.gps=='fix'?`<path d="M${x} ${y} H${x+w}" stroke="var(--num)" stroke-width="10"/>`:''}`:''}</svg>`}
+function draw(){const no=s.gps=='none',go=s.gps=='fix',k=no?'soft':'key';
+$('t').className=s.lum=='night'?'night':'';$('lt').textContent=s.lum=='night'?'Day':'Night';
+$('sat').innerHTML=no?'<b style="color:var(--warn)">Searching, 1 satellite</b>':'9 satellites';
+const d=v=>no?'':v;
+$('a').innerHTML=box(110,150,560,420)+at(110,250,150,k,'CN87','width:460px;text-align:center')+at(110,410,100,k,'us','width:460px;text-align:center')
++at(110,88,48,'c',`<span class="${k}">CN88</span> <span class="num">${d('17.0')}</span>`,'width:560px')+at(110,592,48,'c',`<span class="${k}">CN86</span> <span class="num">${d('52.0')}</span>`,'width:560px')
++at(682,470,40,'',`<span class="${k}">CN97</span><br><span class="num">${d('13.0')}</span>`,'line-height:1.1')+at(6,310,40,'',`<span class="${k}">CN77</span><br><span class="num">${d('80.0')}</span>`,'line-height:1.1')
++(no?at(836,170,40,'soft','Last known<br>grid, from<br>16:51 UTC','line-height:1.25')
+:go?at(836,110,40,'soft','Next grid')+at(836,160,96,'key','CN88')+at(836,290,150,'num','19')+at(1012,370,44,'soft','min')+at(836,450,56,'num','17.0 mi')+at(836,530,40,'soft','north, 55 mph')
+:at(836,110,40,'soft','Nearest grid')+at(836,160,96,'key','CN97')+at(836,300,96,'num','13.0')+at(836,410,44,'soft','miles east')+at(836,530,40,'soft','Parked'))
++(no?'':at(110,656,40,'soft','47.7530, -122.2800','width:560px;text-align:center'));
+$('b').innerHTML=no?at(60,170,56,'soft','Last known grid')+at(60,250,240,'soft','CN87us')+at(60,540,44,'soft','Distances return when GPS has a position.')
+:at(60,110,52,'soft',go?'Next grid, north':'Nearest grid, east')+at(60,175,130,'key',go?'CN88':'CN97')
++at(56,320,270,'num',go?'19':'13.0')+at(go?390:620,490,72,'soft',go?'min':'miles')
++at(640,190,96,'num r',go?'17.0 mi':'','width:420px')+at(600,340,44,'soft r',go?'You are in':'','width:460px')+at(600,395,96,'key r',go?'CN87us':'','width:460px')
++at(60,630,48,'soft',go?'E 13.0 &nbsp; S 52.0 &nbsp; W 80.0':'N 17.0 &nbsp; S 52.0 &nbsp; W 80.0');
+$('c').innerHTML=box(150,130,800,500)+at(190,170,130,k,'CN87us')
++at(150,76,44,'c',`<span class="${k}">CN88</span> <span class="num">${d('17.0')}</span>`,'width:800px')+at(150,646,44,'c',`<span class="${k}">CN86</span> <span class="num">${d('52.0')}</span>`,'width:800px')
++at(966,440,40,'',`<span class="${k}">CN97</span><br><span class="num">${d('13.0')}</span>`,'line-height:1.1')+at(24,440,40,'',`<span class="${k}">CN77</span><br><span class="num">${d('80.0')}</span>`,'line-height:1.1')
++at(190,540,56,no?'soft':'num',no?'Last known grid':go?'CN88 in 19 min':'Parked');
+for(const i of 'abc')$(i).hidden=i!=s.dir;$('note').textContent=notes[s.dir]+' Tap Mode on the device to switch.';$('mn').textContent={a:'Grid',b:'Countdown',c:'Map'}[s.dir];
+document.querySelectorAll('.bar button').forEach(b=>b.setAttribute('aria-pressed',s[b.parentNode.id]==b.dataset.v))}
+document.querySelectorAll('.bar button').forEach(b=>b.onclick=()=>{s[b.parentNode.id]=b.dataset.v;draw()});
+$('mode').onclick=()=>{s.dir={a:'b',b:'c',c:'a'}[s.dir];draw()};
+$('lt').onclick=()=>{s.lum=s.lum=='day'?'night':'day';draw()};
+new URLSearchParams(location.search).forEach((v,k)=>s[k]=v);draw();
+for(let n=+(s.tap||0);n>0;n--)$('mode').click();
+</script></body></html>

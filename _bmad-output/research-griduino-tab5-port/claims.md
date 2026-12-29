@@ -1,0 +1,86 @@
+---
+topic: Griduino firmware and M5Stack Tab5
+sources: mixed
+created: 2026-12-29T07:41
+---
+
+- (decision) User approved the six questions in brief.md at standard depth, normal validation, on 2026-12-29. Assumption stated to the user: separate Tab5 version, external GPS and barometer.
+- (claim) ref=[101] status=unverified kind=code — morse_dac.cpp and model_watchdog.h stop compilation with #error on any MCU that is not SAMD51 (morse_dac.cpp:329-331; model_watchdog.h:70-75 @ a858e2f)
+- (claim) ref=[102] status=unverified kind=code — hardware.h defines TFT, SD and barometer pins only when SAMD_SERIES is defined (hardware.h:58-73 @ a858e2f)
+- (claim) ref=[103] status=unverified kind=code — The View base class and TextField use the concrete type Adafruit_ILI9341 with no display abstraction (view.h:30; view.h:40; TextField.cpp:18 @ a858e2f)
+- (claim) ref=[104] status=unverified kind=code — The main loop reads touch at one call site and passes screen coordinates to the view manager (Griduino.ino:848-856 @ a858e2f)
+- (claim) ref=[105] status=unverified kind=code — Non-blocking Morse drives TC4 and DAC registers from a 16 kHz interrupt (morse_dac.cpp:368-421; morse_dac.cpp:459-500 @ a858e2f)
+- (claim) ref=[106] status=unverified kind=code — Model::begin() sends MTK-specific PMTK commands to the GPS (model_gps.h:104-157 @ a858e2f)
+- (claim) ref=[107] status=unverified kind=code — Settings files hold raw struct bytes; Model and ViewTenMileAlert are saved as whole C++ objects (save_restore.cpp:153-163; model_gps.h:171; view_ten_mile_alert.h:407 @ a858e2f)
+- (claim) ref=[108] status=unverified kind=code — Watchdog checkpoints are written to SAMD51 backup RAM at 0x47000000 (model_watchdog.h:121; model_watchdog.h:254-257 @ a858e2f)
+- (claim) ref=[109] status=unverified kind=code — The firmware has 25 view objects, 11 of them settings screens (view_order.h:33-57; view_order.h:94-106 @ a858e2f)
+- (claim) ref=[110] status=unverified kind=code — Screen size is fixed at 320x240 by #define and views also contain literal coordinates (constants.h:20-23; view_baro.h:144-162 @ a858e2f)
+- (claim) ref=[111] status=unverified kind=code — Four views temporarily change screen rotation to draw vertical text (view_altimeter.h:347-354; view_events.h:374-381; view_sat_count.h:228-249; view_ten_mile_alert.h:350-357 @ a858e2f)
+- (claim) ref=[112] status=unverified kind=code — The barometer driver tries SPI first and then I2C on Wire (model_baro.h:111-117 @ a858e2f)
+- (claim) ref=[113] status=unverified kind=code — GPS library fields such as GPS.hour are read directly by views (view_time.h:138-140 @ a858e2f)
+- (claim) ref=[114] status=unverified kind=code — Speech playback uses AudioQSPI with WAV files from the flash filesystem (Griduino.ino:223; Griduino.ino:455-459 @ a858e2f)
+- (claim) ref=[115] status=unverified kind=history — origin/rp2040 and origin/stm32 tips 19be12d and c2a5511 are ancestors of a858e2f and hold no unique commits
+- (claim) ref=[116] status=unverified kind=history — The RP2040 version was shelved in 7e62db8 and its pins were removed from hardware.h in 9134b9f
+- (claim) ref=[117] status=unverified kind=code — On RP2040 the source excludes volume, Morse and speech (Griduino.ino:199-223 @ a858e2f)
+- (claim) ref=[201] status=unverified class=structural — The Tab5 has a dual-core ESP32-P4 up to 360 MHz, 16 MB flash and 32 MB PSRAM (docs.m5stack.com/en/core/Tab5)
+- (claim) ref=[202] status=unverified class=structural — The Tab5 display is 5 inch 1280x720 over MIPI-DSI, in three panel/touch revisions: ILI9881C+GT911, ST7123, ST7121 (docs.m5stack.com/en/core/Tab5)
+- (claim) ref=[203] status=unverified class=structural — Tab5 audio uses an ES8388 codec with an NS4150B amplifier and 1 W speaker (docs.m5stack.com/en/core/Tab5)
+- (claim) ref=[204] status=unverified class=structural — Tab5 Port A carries G53 and G54 with 5V (docs.m5stack.com/en/core/Tab5)
+- (claim) ref=[205] status=unverified class=structural — Module GNSS combines a NEO-M9N receiver on UART at 38400 baud with a BMP280 at I2C 0x76 (docs.m5stack.com/en/module/Module_GNSS)
+- (claim) ref=[206] status=unverified class=structural — The Tab5 M5-Bus I2C pins G31/G32 are the internal bus, which already has a BMI270 at 0x68 (docs.m5stack.com/en/core/Tab5)
+- (claim) ref=[207] status=unverified class=structural — The Unit GPS v1.1 uses an AT6668 at 115200 baud with NMEA output up to 10 Hz (docs.m5stack.com/en/unit/Unit-GPS%20v1.1)
+- (claim) ref=[208] status=unverified class=versions pub=2026-11 — arduino-esp32 4.0.0 and 3.3.13 were released in November 2026 and the source has an m5stack_tab5 board entry (github.com/espressif/arduino-esp32)
+- (claim) ref=[209] status=unverified class=versions pub=2026-12 — M5Unified and M5GFX are both at 0.3.2, released 2026-12-23 (github.com/m5stack)
+- (claim) ref=[210] status=unverified class=structural — M5GFX provides Adafruit_GFX-style primitives and setFont but has no getTextBounds (github.com/m5stack/M5GFX)
+- (claim) ref=[211] status=unverified class=structural — M5GFX sprites can live in PSRAM and be drawn scaled with pushRotateZoom (github.com/m5stack/M5GFX)
+- (claim) ref=[212] status=unverified class=structural — The ESP32-P4 has no DAC peripheral (docs.espressif.com)
+- (claim) ref=[213] status=unverified class=structural — M5Unified Speaker offers playRaw, tone, playWav and setVolume (github.com/m5stack/M5Unified)
+- (claim) ref=[214] status=unverified class=structural — Audio_QSPI writes audio with analogWrite to DAC0 (github.com/barry-ha/Audio_QSPI)
+- (claim) ref=[215] status=unverified class=empirical — Tab5 screen flicker is reported after core 3.3.5 to 3.3.6 with no confirmed fix found (github.com/m5stack/M5GFX/issues/185)
+- (claim) ref=[216] status=unverified class=empirical — Ghost touches are reported on ST7121 Tab5 units in an open issue (github.com/m5stack/M5GFX/issues/418)
+- (claim) ref=[217] status=unverified class=structural — Tab5 charges only while powered on and runs about 6 hours at 50 percent brightness with Wi-Fi on (docs.m5stack.com/en/core/Tab5)
+- (claim) ref=[218] status=unverified class=structural — RTC_NOINIT_ATTR memory and esp_reset_reason are available on ESP32-P4 (docs.espressif.com; github.com/espressif/esp-idf)
+- (claim by verifier) ref=[101] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[102] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[103] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[104] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[105] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[106] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[107] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[108] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[109] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[110] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[111] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[112] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[113] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[114] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[115] status=verified kind=code — Verifier confirmed the claim at the cited lines @ a858e2f
+- (claim by verifier) ref=[116] status=disputed kind=history — Shelving in 7e62db8 confirmed; 9134b9f removed only touch, LED and audio pins; the TFT, SD and barometer pins went in 456e2a6
+- (claim by verifier) ref=[117] status=disputed kind=code — Guards omit the volume, Morse and speech objects on RP2040 but later uses are unguarded and morse_dac.cpp:329-331 stops the build
+- (claim by verifier) ref=[118] status=verified kind=history — RP2040 pins left hardware.h in two commits, 9134b9f and 456e2a6
+- (claim by verifier) ref=[119] status=verified kind=code — RP2040 guards cover object creation at Griduino.ino:199-224 but not the uses at Griduino.ino:386-387 and Griduino.ino:455-459 @ a858e2f
+- (claim by verifier) ref=[201] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[202] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[203] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[204] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[205] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[206] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[207] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[208] status=verified class=versions pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[209] status=verified class=versions pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[210] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[211] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[212] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[213] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[214] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[217] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[218] status=verified class=structural pub=2026-12 — Verifier confirmed the claim on 2026-12-29
+- (claim by verifier) ref=[215] status=disputed class=empirical pub=2026-05 — The regression report stands; one user says M5GFX 0.2.20 or later fixed flicker on ST7123 (M5GFX issue 197), with no maintainer confirmation
+- (claim by verifier) ref=[216] status=verified class=empirical pub=2026-12 — The issue is open; the original report is one ST7121 unit, and another user saw no ghost touches on one ST7121 and one ST7123 unit
+- (claim by verifier) ref=[219] status=verified class=structural pub=2026-12 — The NEO-M9N sends NMEA GGA and RMC by default on UART at 38400 8N1 (u-blox UBX-19014286 table 2)
+- (claim by verifier) ref=[220] status=verified class=structural pub=2026-12 — A separate Tab5X product uses newer ESP32-P4 silicon at 400 MHz (M5Tab5-UserDemo README)
+- (claim by verifier) ref=[221] status=verified kind=code — Two files open the flash chip, save_restore.cpp:42-44 and ff_SdFat_format.cpp:41-43 @ a858e2f; the ESP32 branch in flash_config.h serves only the second
+- (claim by verifier) ref=[222] status=verified kind=code — cfg_reboot.h:165-166 writes SAMD51 RAM and calls NVIC_SystemReset @ a858e2f
+- (claim by verifier) ref=[223] status=verified class=empirical pub=2026-11 — The ST7121 reporter traced one group of false touches to their own firmware (M5GFX issue 418)
+- (claim by verifier) ref=[224] status=unverified class=empirical pub=2026-10 — Tab5 Wi-Fi can stop until reboot under memory pressure (M5Tab5-UserDemo issue 20)
+- (event) Report completed after verifier corrections.
