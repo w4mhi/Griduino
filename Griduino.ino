@@ -388,7 +388,10 @@ void showActivityBar(int row, uint16_t foreground, uint16_t background) {
 //    Audio Announcement Helpers
 //==============================================================
 
-void sendMorseLostSignal() {
+void announceLostSignal() {
+  if (cfgAudioType.selectedAudio == ViewCfgAudioType::NO_AUDIO) {
+    return;
+  }
   String msg(PROSIGN_AS);             // "wait" symbol
   dacMorse.setMessage(msg);
   dacMorse.startSending();            // non-blocking
@@ -991,7 +994,7 @@ void loop() {
     } else {
       // no GPS position available, and it's been a few minutes without GPS
       wdt.setCheckpoint(CHK_GPS_FIX);
-      sendMorseLostSignal();    // announce GPS signal lost by Morse code, if enabled
+      announceLostSignal();     // announce GPS signal lost by Morse code, unless audio is off
     }
   }
 

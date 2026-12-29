@@ -26,7 +26,8 @@ enum PageColor { PC_BLACK = 0,
                  PC_NUMBER,
                  PC_TRACK,
                  PC_BUTTON,
-                 PC_WARN };
+                 PC_WARN,
+                 PC_ALERT };
 enum PageAlign { PA_LEFT = 0,
                  PA_CENTER,
                  PA_RIGHT };

@@ -37,6 +37,7 @@ struct HomeData {
   char status[32];        // "9 satellites"
   bool warnStatus;        // show it in the warning color
   char clock[12];         // "17:24 UTC"
+  bool sdCard;            // a microSD card is inserted
   char grid4[5];          // "CN87"
   char grid6[3];          // "us"
   char position[28];      // "47.7530, -122.2800"

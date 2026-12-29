@@ -63,6 +63,8 @@ void tab5Begin() {
 
   Serial1.setRxBufferSize(4096);   // must be large enough to cover slow screen updates
   Serial1.setPins(GPS_RX_PIN, GPS_TX_PIN);
+
+  tab5StartSdCardCheck();
 }
 
 void tab5Lock() { xSemaphoreTake(flushMutex, portMAX_DELAY); }

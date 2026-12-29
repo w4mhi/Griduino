@@ -109,6 +109,8 @@ protected:
       snprintf(clock, sizeof(clock), "%02d:%02d UTC", hour(), minute());
     }
     tab5PageText(PF_R36, PC_SOFT, 1080, 24, clock, PA_RIGHT);
+    const bool card = tab5IsSdCardIn();
+    tab5PageText(PF_R36, card ? PC_KEY : PC_ALERT, 872, 24, card ? "SD IN" : "NO SD", PA_RIGHT);
   }
 
   // a button; the text of a selected one is black on a bright background

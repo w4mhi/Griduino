@@ -12,6 +12,9 @@ void tab5Begin();                        // call first in setup(): power, screen
 void tab5SetBacklight(int brightness);   // 0..255, or -1 to apply the present value again
 void tab5Flush();                        // copy changed rows of Griduino's 320x240 image to the screen
 
+void tab5StartSdCardCheck();   // Tab5SdCard.cpp
+bool tab5IsSdCardIn();         // updated every 2 seconds
+
 // Audio. tab5PlayPcm() takes ownership of a buffer from tab5AllocPcm() and returns immediately.
 int16_t *tab5AllocPcm(size_t numSamples);
 void tab5PlayPcm(int16_t *samples, size_t numSamples, uint32_t sampleRate);

@@ -26,10 +26,10 @@ static HomeFont B40(b40_data, 40), B52(b52_data, 52), B96(b96_data, 96), B140(b1
 
 // ========== colors ===========================================
 struct Palette {
-  uint32_t ink, soft, line, key, number, track, button, warn;
+  uint32_t ink, soft, line, key, number, track, button, warn, alert;
 };
-static const Palette DAY   = {0xFFFFFF, 0xA9B8B0, 0x4A5A52, 0x19E34A, 0xFFE14A, 0x28D7E6, 0x16201B, 0xFF9D2E};
-static const Palette NIGHT = {0xC4683A, 0x87462A, 0x4A2415, 0xE07A3C, 0xE07A3C, 0x8A4526, 0x170A05, 0xE07A3C};
+static const Palette DAY   = {0xFFFFFF, 0xA9B8B0, 0x4A5A52, 0x19E34A, 0xFFE14A, 0x28D7E6, 0x16201B, 0xFF9D2E, 0xFF4538};
+static const Palette NIGHT = {0xC4683A, 0x87462A, 0x4A2415, 0xE07A3C, 0xE07A3C, 0x8A4526, 0x170A05, 0xE07A3C, 0xB02A18};
 static const Palette *color = &DAY;
 
 // ========== canvas ===========================================
@@ -305,6 +305,7 @@ void tab5DrawHome(const HomeData &d, const HomeTrackPoint *track, int trackLengt
   canvas.fillRect(0, 0, BUTTONS_X, SCREEN_H, TFT_BLACK);
   text(R36, d.warnStatus ? color->warn : color->soft, 32, 14, d.status);
   text(R36, color->soft, BUTTONS_X - 32, 14, d.clock, RIGHT);
+  text(R36, d.sdCard ? color->key : color->alert, BUTTONS_X - 240, 14, d.sdCard ? "SD IN" : "NO SD", RIGHT);
   switch (d.mode) {
   case HOME_COUNTDOWN: drawCountdownView(d); break;
   case HOME_MAP: drawMapView(d, track, trackLength); break;
@@ -351,6 +352,7 @@ static uint32_t pageColor(int c) {
   case PC_TRACK: return color->track;
   case PC_BUTTON: return color->button;
   case PC_WARN: return color->warn;
+  case PC_ALERT: return color->alert;
   default: return 0;
   }
 }
