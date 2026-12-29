@@ -52,6 +52,8 @@ extern ViewCfgUnits cfgUnits;      // English/Metric
 
 // ========== class ViewAltimeter ==============================
 class ViewAltimeter : public View {
+  friend struct Tab5Altimeter;   // the M5Stack Tab5 pages use the same functions
+
 public:
   // ---------- public interface ----------
   // This derived class must implement the public interface:

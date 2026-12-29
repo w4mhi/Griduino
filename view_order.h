@@ -53,7 +53,8 @@ ViewTab5Tools     tab5Tools(&tft, TOOLS_VIEW);          // these replace the vie
 ViewTab5Compass   tab5Compass(&tft, COMPASS_VIEW);
 ViewTab5Time      tab5Time(&tft, TIME_VIEW);
 ViewTab5Satellites tab5Satellites(&tft, SAT_COUNT_VIEW);
-ViewTab5Altitude  tab5Altitude(&tft, ALTIMETER_VIEW);
+ViewTab5Altimeter tab5Altimeter(&tft, ALTIMETER_VIEW);
+ViewTab5Baro      tab5Baro(&tft, BARO_VIEW);
 ViewTab5GridSize  tab5GridSize(&tft, STATUS_VIEW);
 ViewTab5TenMile   tab5TenMile(&tft, TEN_MILE_ALERT_VIEW);
 ViewTab5Settings  tab5Settings(&tft, CFG_VOLUME);       // the first settings view, so the gear opens it
@@ -80,9 +81,7 @@ View *allViews[] = {
     &tab5Time,           &tab5Satellites,    &tab5GridSize,
     &tab5TenMile,        &tab5Settings,      &tab5Maintenance, &tab5Track,
     &tab5Boot,
-  #if !HAS_BAROMETER
-    &tab5Altitude,       // with a barometer, the original has more to offer
-  #endif
+    &tab5Altimeter,      &tab5Baro,
 #endif
     &altimeterView,      &baroView,          &batteryView,
     &cfgAudioType,       &cfgAnnouncements,  &cfgGPS,

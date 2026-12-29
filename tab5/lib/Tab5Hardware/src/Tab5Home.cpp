@@ -346,7 +346,7 @@ int tab5SdColor(int state) {
   return (state == SD_IN) ? PC_KEY : (state == SD_SAVING) ? PC_WARN : PC_ALERT;
 }
 
-static const int MAX_STEPS = 180, MAX_BUTTONS = 32;
+static const int MAX_STEPS = 450, MAX_BUTTONS = 32;
 static PageStep *steps = nullptr, *drawnSteps = nullptr;
 static int numSteps = 0, numDrawnSteps = -1;
 static PageButton pageButtons[MAX_BUTTONS];

@@ -350,6 +350,7 @@ BarometerModel baroModel;   // create instance of the model
 #include "tab5/view_tab5_tools.h"  // tools
 #include "tab5/view_tab5_settings.h"  // settings and maintenance
 #include "tab5/view_tab5_boot.h"  // startup animation
+#include "tab5/view_tab5_baro.h"  // barometer and altitude
 #endif
 #include "view_order.h"   // every view object, the order to show them, and the view manager
 
@@ -698,7 +699,9 @@ void setup() {
   }
 
   // ----- init BMP388 or BMP390 barometer
-#if HAS_BAROMETER
+#if defined(GRIDUINO_TAB5)
+  baroModel.begin();                  // optional, the Barometer page tells if it is missing
+#elif HAS_BAROMETER
   if (baroModel.begin()) {
     // success
   } else {
@@ -1070,6 +1073,9 @@ void loop() {
 
     // log this pressure reading only if the time-of-day is correct and initialized
     if (timeStatus() == timeSet) {
+      #if defined(GRIDUINO_TAB5)
+      if (baroModel.baro.isConnected())
+      #endif
       #if HAS_BAROMETER
       baroModel.logPressure(rightnow);
       #endif

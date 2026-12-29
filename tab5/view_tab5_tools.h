@@ -57,6 +57,10 @@ static void tab5Distance(char *result, int maxlen, float distance) {
   floatToCharArray(result, maxlen, distance, (distance < 9.995) ? 2 : (distance < 99.95) ? 1 : 0);
 }
 
+// short texts for the Tools page, false=not available. See view_tab5_baro.h
+bool tab5AltitudeSummary(char *result, int maxlen);
+bool tab5BaroSummary(char *result, int maxlen);
+
 // ========== class ViewTab5Tools ==============================
 class ViewTab5Tools : public ViewTab5 {
 public:
@@ -68,13 +72,15 @@ public:
   }
 
 protected:
+  // the last two rows have two wide tiles, the others have three
   void tile(int column, int row, int viewID, const char *name, const char *value, bool live = true) {
-    const int w = 341, h = 190, gap = 16;
+    const int columns = (row < 2) ? 3 : 2;
+    const int gap = 12, w = (1056 - (columns - 1) * gap) / columns, h = 142;
     int x = 24 + column * (w + gap);
-    int y = 96 + row * (h + gap);
+    int y = 92 + row * (h + gap);
     tab5PageBox(PC_BUTTON, x, y, w, h);
-    tab5PageText(PF_R40, PC_INK, x + 24, y + 30, name);
-    tab5PageText(PF_B52, live ? PC_NUMBER : PC_SOFT, x + 24, y + 98, value);
+    tab5PageText(PF_R40, PC_INK, x + 24, y + 16, name);
+    tab5PageText(PF_B52, live ? PC_NUMBER : PC_SOFT, x + 24, y + 72, value);
     tab5PageTouchArea(viewID, x, y, w, h);
   }
 
@@ -100,12 +106,10 @@ protected:
     snprintf(s, sizeof(s), "%d in use", model->gSatellites);
     tile(2, 0, SAT_COUNT_VIEW, "Satellites", s, hasFix());
 
-    if (hasFix()) {
-      snprintf(s, sizeof(s), "%d %s", (int)lroundf(altitude()), altitudeUnit());
-    } else {
-      strcpy(s, "No position");
-    }
-    tile(0, 1, ALTIMETER_VIEW, "Altitude", s, hasFix());
+    bool live = tab5AltitudeSummary(s, sizeof(s));
+    tile(0, 1, ALTIMETER_VIEW, "Altitude", s, live);
+    live = tab5BaroSummary(s, sizeof(s));
+    tile(1, 1, BARO_VIEW, "Barometer", s, live);
 
     if (hasPosition()) {
       double north = grid.nextGridLineNorth(model->gLatitude);
@@ -115,7 +119,7 @@ protected:
     } else {
       strcpy(s, "No position");
     }
-    tile(1, 1, STATUS_VIEW, "Grid size", s, hasFix());
+    tile(2, 1, STATUS_VIEW, "Grid size", s, hasFix());
 
     if (hasFix()) {
       tab5Distance(number, sizeof(number), grid.calcDistance(Tab5Access::startLat(), Tab5Access::startLong(), model->gLatitude, model->gLongitude, cfgUnits.isMetric));
@@ -123,21 +127,18 @@ protected:
     } else {
       strcpy(s, "No position");
     }
-    tile(2, 1, TEN_MILE_ALERT_VIEW, "Ten-mile alert", s, hasFix());
+    tile(0, 2, TEN_MILE_ALERT_VIEW, "Ten-mile alert", s, hasFix());
 
     if (Tab5Access::isMuted()) {
       strcpy(s, "Muted");
     } else {
       snprintf(s, sizeof(s), "Volume %d", Tab5Access::volumeLevel());
     }
-#if HAS_BAROMETER
-#warning "The Tools page has no room yet for a Barometer tile (BARO_VIEW)"
-#endif
-    tile(1, 2, CFG_VOLUME, "Settings", s);
+    tile(0, 3, CFG_VOLUME, "Settings", s);
 
     const SdState card = tab5SdState();
-    tile(0, 2, TRACK_VIEW, "Save track", ViewTab5Track::summary(s, sizeof(s)), card == SD_IN || card == SD_SAVING);
-    tile(2, 2, MAINTENANCE_VIEW, "Maintenance", PROGRAM_VERSION, false);
+    tile(1, 2, TRACK_VIEW, "Save track", ViewTab5Track::summary(s, sizeof(s)), card == SD_IN || card == SD_SAVING);
+    tile(1, 3, MAINTENANCE_VIEW, "Maintenance", PROGRAM_VERSION, false);
   }
 
   void tapped(int id) override {
@@ -292,33 +293,6 @@ protected:
     if (bar == 0) {
       tab5PageText(PF_R40, PC_SOFT, x0, 560, "A new bar appears every 30 seconds.");
     }
-  }
-};
-
-// ========== class ViewTab5Altitude ===========================
-class ViewTab5Altitude : public ViewTab5 {
-public:
-  using ViewTab5::ViewTab5;
-
-protected:
-  void build() override {
-    char s[32];
-    title("Altitude");
-    if (hasFix()) {
-      snprintf(s, sizeof(s), "%d", (int)lroundf(altitude()));
-      int used = tab5PageText(PF_B270, PC_NUMBER, 40, 170, s);
-      tab5PageText(PF_R52, PC_SOFT, 40 + used + 24, 348, altitudeUnit());
-      if (cfgUnits.isMetric) {
-        snprintf(s, sizeof(s), "%d ft", (int)lroundf(model->gAltitude * feetPerMeters));
-      } else {
-        snprintf(s, sizeof(s), "%d m", (int)lroundf(model->gAltitude));
-      }
-      tab5PageText(PF_R52, PC_INK, 48, 460, s);
-    } else {
-      tab5PageText(PF_B270, PC_SOFT, 40, 170, "--");
-      tab5PageText(PF_R52, PC_INK, 48, 460, "Waiting for GPS position");
-    }
-    tab5PageText(PF_R40, PC_SOFT, 48, 620, "Measured by GPS. No barometer is connected.");
   }
 };
 

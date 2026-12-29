@@ -81,11 +81,7 @@ On-board lights:
 #endif
 
 // ------- Barometer
-#if defined(GRIDUINO_TAB5)
-#define HAS_BAROMETER 0   // none connected yet
-#else
-#define HAS_BAROMETER 1
-#endif
+#define HAS_BAROMETER 1   // on the Tab5 it is optional, see Adafruit_BMP3XX.h in tab5/lib
 
 // ------- TFT backlight, 0..255
 #if defined(GRIDUINO_TAB5)

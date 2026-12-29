@@ -25,6 +25,7 @@ The GPS and grid calculations are shared with the original Griduino. The screens
 | M5Stack Tab5 | The version with the ESP32-P4 |
 | [Adafruit Ultimate GPS, product 746](https://www.adafruit.com/product/746) | Connected with four wires |
 | microSD card, FAT32 | Optional, for saving tracks |
+| BMP180 barometer | Optional. Tested with Adafruit's 10-DOF board, [product 1604](https://www.adafruit.com/product/1604), which is no longer sold |
 
 ### GPS wiring
 
@@ -37,15 +38,28 @@ Connect the GPS to **ExtPort1**, the 10-hole socket next to the microSD slot. Yo
 | TX | G49 |
 | RX | G50 |
 
+### Barometer wiring
+
+The barometer uses the same socket. It is optional, and Griduino finds it by itself.
+
+| Barometer pin | Tab5 label |
+|---|---|
+| VIN | 3V3 (join it with the GPS wire, there is only one 3V3 hole) |
+| GND | GND (any free one) |
+| SDA | G0 |
+| SCL | G1 |
+
+### The socket
+
 With the screen facing up, the labels are:
 
 | | | | | |
 |---|---|---|---|---|
-| **G49** | G0 | EXT 5V | **GND** | GND |
-| **G50** | G1 | **3V3** | GND | HVIN |
+| **G49** | **G0** | EXT 5V | **GND** | **GND** |
+| **G50** | **G1** | **3V3** | GND | HVIN |
 
 > [!WARNING]
-> Do not connect anything to **HVIN**. It carries the 6 to 24 V supply and would destroy the GPS. Connect the wires with the Tab5 switched off, and check each one against the printed labels first.
+> Do not connect anything to **HVIN**. It carries the 6 to 24 V supply and would destroy the GPS and the barometer. Do not power the barometer from **EXT 5V** either: its SDA and SCL lines would then put 5 V on the Tab5, which is made for 3.3 V. Connect the wires with the Tab5 switched off, and check each one against the printed labels first.
 
 ## Install
 
@@ -117,10 +131,14 @@ Each tile shows a live value. Tap one to open it.
 |---|---|
 | **Compass:** speed, direction of travel and position | **Time:** UTC and local time. Set the time zone with − and + |
 | ![Compass](docs/img/tab5/compass.png) | ![Time](docs/img/tab5/time.png) |
-| **Satellites:** the number in use, now and over the last minutes | **Altitude:** measured by GPS, in feet and meters |
-| ![Satellites](docs/img/tab5/satellites.png) | ![Altitude](docs/img/tab5/altitude.png) |
+| **Altitude:** from the barometer, and from the GPS to compare | **Barometer:** air pressure, its trend, and a graph of three days |
+| ![Altitude](docs/img/tab5/altitude.png) | ![Barometer](docs/img/tab5/barometer.png) |
+| **Satellites:** the number in use, now and over the last minutes | |
+| ![Satellites](docs/img/tab5/satellites.png) | |
 | **Grid size:** width and height of your grid at this latitude | **Ten-mile alert:** distance and direction from a starting point that you set with *Start here* |
 | ![Grid size](docs/img/tab5/grid-size.png) | ![Ten-mile alert](docs/img/tab5/ten-mile.png) |
+
+The barometer measures altitude more smoothly than the GPS, but it depends on the weather. Tap **Match GPS** when the GPS has a good position, or set the pressure at sea level from a weather report. Without a barometer, the Altitude page shows the GPS altitude.
 
 **Maintenance** clears the track, restarts the GPS or Griduino, and reformats the internal storage. Each action asks you to confirm. Reformat also erases the voice files, so run `pio run -t uploadfs` afterwards.
 
@@ -171,7 +189,7 @@ Changes to the shared files are inside `#if defined(GRIDUINO_TAB5)` where they a
 |---|---|
 | [tab5/platformio.ini](tab5/platformio.ini) | Build settings and library versions |
 | [tab5/](tab5) `view_tab5_*.h` | The Tab5 screens: what to show and what each button does |
-| [tab5/lib/Tab5Hardware](tab5/lib/Tab5Hardware) | Replaces the Feather's hardware libraries: display, touch, sound, storage and watchdog. It also draws the screens and writes the SD card |
+| [tab5/lib/Tab5Hardware](tab5/lib/Tab5Hardware) | Replaces the Feather's hardware libraries: display, touch, sound, storage, barometer and watchdog. It also draws the screens and writes the SD card |
 | [tab5/fonts](tab5/fonts) | Smooth fonts, made from Liberation Sans by `make_fonts.py` |
 | [examples/Tab5_GPS_Test](examples/Tab5_GPS_Test) | GPS wiring test |
 
@@ -190,7 +208,7 @@ These fixes in the shared code also apply to the Feather version:
 - **Not road-tested yet.** The countdown, the announcements while driving and daylight readability have only been tried while parked.
 - **Not tested:** Reformat, GPS cold start, a full SD card, and removing the card during a save.
 - **Feather version:** it compiles with these changes, but has not been run on a Feather.
-- **Barometer:** not supported on the Tab5 yet.
+- **Barometer:** only the BMP180 is supported on the Tab5. Its readings have not been compared with another barometer.
 - **Old style:** the Reformat progress screen still uses the original 320x240 drawing, enlarged.
 
 ## Credits
