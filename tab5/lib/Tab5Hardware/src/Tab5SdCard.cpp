@@ -4,10 +4,11 @@
   Purpose:  Tells whether a microSD card is inserted.
             The Tab5's card slot has no detect switch, so a background task asks the card
             to identify itself. For this, any card will do, formatted or not.
-            The same task saves the track. The card's file system is only open while saving,
+            The same task saves the track and reads the map. The card's file system is only open meanwhile,
             so the card can be removed at any other time.
 */
 #include "Tab5.h"
+#include "Tab5Map.h"
 #include "Tab5TrackFile.h"
 #include <diskio_impl.h>
 #include <diskio_sdmmc.h>
@@ -30,6 +31,7 @@ static struct {
   uint32_t timeNow;
 } job;
 static volatile bool saving      = false;
+static volatile bool reading     = false;
 static volatile uint32_t savedTo = 0;
 static TaskHandle_t task         = nullptr;
 static TrackStatus status        = {};
@@ -55,6 +57,9 @@ SdState tab5SdState() {
   if (!cardPresent) {
     return SD_NONE;
   }
+  if (reading) {
+    return SD_READING;
+  }
   return (tab5TrackStatus().result >= TRACK_NOT_FAT32) ? SD_FAILED : SD_IN;
 }
 
@@ -69,17 +74,11 @@ bool tab5SaveTrack(TrackPoint *points, int count, int timeZone, uint32_t timeNow
   return true;
 }
 
-static void saveJob(sdmmc_card_t *card) {
-  const char *ROOT = "/sdcard";
-  TrackStatus latest = {};
-  latest.result      = TRACK_WRITE_ERROR;
-  latest.savedAt     = job.timeNow;
-
-  // the date of the files is taken from the system clock; people expect local time there
-  timeval clock = {(time_t)job.timeNow + job.timeZone * 3600, 0};
-  settimeofday(&clock, nullptr);
-
-  BYTE number = 0xFF;
+// opens the card's file system, only while "work" is running
+static const char *ROOT = "/sdcard";
+template <typename Work> static FRESULT withFiles(sdmmc_card_t *card, Work work) {
+  FRESULT mounted = FR_NOT_READY;
+  BYTE number     = 0xFF;
   if (ff_diskio_get_drive(&number) == ESP_OK) {
     ff_diskio_register_sdmmc(number, card);
     char drive[3]             = {(char)('0' + number), ':', 0};
@@ -89,16 +88,32 @@ static void saveJob(sdmmc_card_t *card) {
     config.max_files          = 3;
     FATFS *files              = nullptr;
     if (esp_vfs_fat_register_cfg(&config, &files) == ESP_OK) {
-      FRESULT mounted = f_mount(files, drive, 1);
+      mounted = f_mount(files, drive, 1);
       if (mounted == FR_OK) {
-        latest.result = tab5WriteTrackFiles(ROOT, job.points, job.count, job.timeZone, &latest);
-      } else if (mounted == FR_NO_FILESYSTEM) {
-        latest.result = TRACK_NOT_FAT32;
+        work(drive);
       }
       f_mount(nullptr, drive, 0);
       esp_vfs_fat_unregister_path(ROOT);
     }
     ff_diskio_unregister(number);
+  }
+  return mounted;
+}
+
+static void saveJob(sdmmc_card_t *card) {
+  TrackStatus latest = {};
+  latest.result      = TRACK_WRITE_ERROR;
+  latest.savedAt     = job.timeNow;
+
+  // the date of the files is taken from the system clock; people expect local time there
+  timeval clock = {(time_t)job.timeNow + job.timeZone * 3600, 0};
+  settimeofday(&clock, nullptr);
+
+  FRESULT mounted = withFiles(card, [&](const char *) {
+    latest.result = tab5WriteTrackFiles(ROOT, job.points, job.count, job.timeZone, &latest);
+  });
+  if (mounted == FR_NO_FILESYSTEM) {
+    latest.result = TRACK_NOT_FAT32;
   }
   if (latest.result == TRACK_SAVED) {
     savedTo = job.points[job.count - 1].time;
@@ -151,6 +166,9 @@ static void sdCardTask(void *) {
       savedTo = 0;
       setStatus(TrackStatus{});
     }
+    if (cardPresent && !wasPresent) {
+      tab5MapNewCard();
+    }
     if (saving) {
       if (cardPresent) {
         saveJob(&card);
@@ -159,7 +177,18 @@ static void sdCardTask(void *) {
       }
       saving = false;
     }
+    if (cardPresent && tab5MapNeeded()) {
+      reading = true;
+      withFiles(&card, tab5MapLoad);
+      reading = false;
+    }
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(CHECK_INTERVAL));   // sooner when there is something to save
+  }
+}
+
+void tab5WakeSdCardTask() {
+  if (task) {
+    xTaskNotifyGive(task);
   }
 }
 

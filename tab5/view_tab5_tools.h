@@ -137,7 +137,7 @@ protected:
     tile(0, 3, CFG_VOLUME, "Settings", s);
 
     const SdState card = tab5SdState();
-    tile(1, 2, TRACK_VIEW, "Save track", ViewTab5Track::summary(s, sizeof(s)), card == SD_IN || card == SD_SAVING);
+    tile(1, 2, TRACK_VIEW, "Save track", ViewTab5Track::summary(s, sizeof(s)), card == SD_IN || card == SD_SAVING || card == SD_READING);
     tile(1, 3, MAINTENANCE_VIEW, "Maintenance", PROGRAM_VERSION, false);
   }
 

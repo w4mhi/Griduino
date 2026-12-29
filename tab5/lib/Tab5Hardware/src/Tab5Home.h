@@ -50,6 +50,8 @@ struct HomeData {
   char eta[8], etaUnit[4];   // "19" "min"
   float x, y;             // our position in the grid square, 0..1
   float heading;          // degrees
+  bool mapExpected;       // make room for the map picture
+  int mapVersion;         // changes when there is another one, 0=none
 };
 
 void tab5SetBacklight(int brightness);   // Tab5.cpp

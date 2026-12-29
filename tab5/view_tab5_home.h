@@ -14,6 +14,7 @@
 #include "view_tab5_page.h"      // base class
 #include "model_breadcrumbs.h"   // breadcrumb trail
 #include "save_restore.h"        // Configuration data in nonvolatile RAM
+#include <Tab5Map.h>             // map picture from the SD card
 
 // ========== extern ===========================================
 extern Breadcrumbs trail;   // model of breadcrumb trail
@@ -44,6 +45,13 @@ public:
     saveConfig();
   }
 
+  bool getMap() { return config.map != 0; }
+  void setMap(bool on) {
+    config.map = on;
+    tab5MapEnable(on);
+    saveConfig();
+  }
+
   // called on every pass through loop()
   void handleButtons() {
     bool atHome    = (viewMgr.current() == this);
@@ -51,6 +59,9 @@ public:
     if (!page && !tab5IsImageShown()) {
       tab5ShowImage();   // one of the original 320x240 screens was opened
       tab5DrawButtons(false, config.mode);
+    }
+    if (atHome && config.mode == HOME_MAP && tab5MapVersion() != drawn.mapVersion) {
+      redraw(false);   // the map is ready
     }
     if (tab5ButtonsLost()) {   // the screen was turned around
       tab5DrawButtons(atHome, config.mode);
@@ -97,15 +108,18 @@ public:
   // ========== load/save config setting =======================
   void loadConfig() override {
     SaveRestore file(HOME_FILE, HOME_VERSION);
+    SaveRestore previous(HOME_FILE, "Home v02");   // it was the same, but without the map
     HomeConfig temp;
-    if (file.readConfig((byte *)&temp, sizeof(temp))) {
+    if (file.readConfig((byte *)&temp, sizeof(temp)) || previous.readConfig((byte *)&temp, offsetof(HomeConfig, map))) {
       config.mode  = constrain(temp.mode, 0, numHomeModes - 1);
       config.night = (temp.night != 0);
       config.brightness = constrain(temp.brightness, 0, 2);
+      config.map        = (temp.map != 0);
     } else {
       saveConfig();
     }
     homeMode = config.mode;
+    tab5MapEnable(config.map);
     tab5SetNight(config.night);
     applyBrightness();
   }
@@ -116,11 +130,12 @@ public:
 
 protected:
   const char *HOME_FILE    = CONFIG_FOLDER "/home.cfg";
-  const char *HOME_VERSION = "Home v02";
+  const char *HOME_VERSION = "Home v03";
   struct HomeConfig {
     int mode       = HOME_GRID;
     int night      = 0;
     int brightness = 2;   // 0=low, 1=medium, 2=high
+    int map        = 1;   // show the map in the Map view, when the SD card has one
   };
   HomeConfig config;
 
@@ -184,6 +199,13 @@ protected:
           points[trackLength++] = {(float)((mark->loc.lng - west) / gridWidthDegrees), (float)((north - mark->loc.lat) / gridHeightDegrees)};
         }
       }
+    }
+
+    // ----- map picture
+    if (config.mode == HOME_MAP && !never) {
+      tab5MapWant((int)west, (int)north);
+      d.mapVersion  = tab5MapVersion();   // first, because it may be finished in the meantime
+      d.mapExpected = d.mapVersion || tab5MapExpected();
     }
 
     // ----- where we are, and the neighbors

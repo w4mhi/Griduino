@@ -23,7 +23,8 @@ struct TrackPoint {
 enum SdState { SD_NONE = 0,
                SD_IN,        // safe to remove
                SD_SAVING,    // not safe to remove
-               SD_FAILED };  // the last save has failed
+               SD_FAILED,    // the last save has failed
+               SD_READING };  // reading the map, not safe to remove
 
 enum TrackResult { TRACK_NOT_YET = 0,   // nothing was saved since startup, or since the card was inserted
                    TRACK_SAVED,

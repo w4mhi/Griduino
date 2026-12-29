@@ -1,5 +1,6 @@
 // See Tab5Home.h
 #include "Tab5Home.h"
+#include "Tab5Map.h"
 #include "Tab5Page.h"
 #include "Tab5.h"
 #include "Tab5Private.h"
@@ -27,10 +28,10 @@ static HomeFont B40(b40_data, 40), B52(b52_data, 52), B96(b96_data, 96), B140(b1
 
 // ========== colors ===========================================
 struct Palette {
-  uint32_t ink, soft, line, key, number, track, button, warn, alert;
+  uint32_t ink, soft, line, key, number, track, button, warn, alert, border;
 };
-static const Palette DAY   = {0xFFFFFF, 0xA9B8B0, 0x4A5A52, 0x19E34A, 0xFFE14A, 0x28D7E6, 0x16201B, 0xFF9D2E, 0xFF4538};
-static const Palette NIGHT = {0xC4683A, 0x87462A, 0x4A2415, 0xE07A3C, 0xE07A3C, 0x8A4526, 0x170A05, 0xE07A3C, 0xB02A18};
+static const Palette DAY   = {0xFFFFFF, 0xA9B8B0, 0x4A5A52, 0x19E34A, 0xFFE14A, 0x28D7E6, 0x16201B, 0xFF9D2E, 0xFF4538, 0xE4ECE6};
+static const Palette NIGHT = {0xC4683A, 0x87462A, 0x4A2415, 0xE07A3C, 0xE07A3C, 0x8A4526, 0x170A05, 0xE07A3C, 0xB02A18, 0x6E3820};
 static const Palette *color = &DAY;
 
 // ========== canvas ===========================================
@@ -139,9 +140,9 @@ static void drawMarker(const HomeData &d, int x, int y) {
   }
 }
 
-static void drawBox(const HomeData &d, int x, int y, int w, int h) {
+static void drawBox(const HomeData &d, int x, int y, int w, int h, bool map = false) {
   for (int ii = 0; ii < 4; ii++) {
-    canvas.drawRect(x - ii, y - ii, w + 2 * ii, h + 2 * ii, rgb(color->line));
+    canvas.drawRect(x - ii, y - ii, w + 2 * ii, h + 2 * ii, rgb(map ? color->border : color->line));
   }
   if (d.gps == HOME_MOVING) {   // the line we will cross next
     uint32_t c = rgb(color->number);
@@ -154,14 +155,17 @@ static void drawBox(const HomeData &d, int x, int y, int w, int h) {
   }
 }
 
-static void drawTrack(const HomeTrackPoint *track, int length, int x, int y, int w, int h) {
+static void drawTrack(const HomeTrackPoint *track, int length, int x, int y, int w, int h, bool neighbors = false) {
   uint32_t c = rgb(color->track);
-  canvas.setClipRect(x + 2, y + 2, w - 4, h - 4);
+  // the part to draw: only the present grid square, or also the adjacent ones
+  const int left = neighbors ? 0 : x + 2, right = neighbors ? BUTTONS_X : x + w - 2;
+  const int top = neighbors ? 60 : y + 2, bottom = neighbors ? SCREEN_H : y + h - 2;
+  canvas.setClipRect(left, top, right - left, bottom - top);
   int qx = 0, qy = 0;   // previous point that was drawn
   for (int ii = 0; ii < length; ii++) {
     int px = x + lroundf(track[ii].x * w);
     int py = y + lroundf(track[ii].y * h);
-    if (px < x - 9 || px > x + w + 9 || py < y - 9 || py > y + h + 9) {
+    if (px < left - 9 || px > right + 9 || py < top - 9 || py > bottom + 9) {
       continue;
     }
     // join neighboring points, but not across a gap in reception
@@ -274,43 +278,127 @@ static void drawCountdownView(const HomeData &d) {
   }
 }
 
+// text on the map: with a dark edge, and transparent, so the map stays visible
+static void mapText(HomeFont &f, uint32_t c, int x, int y, const char *s, int percent) {
+  canvas.setFont(&f.font);
+  const int left = max(x - 4, 0), right = min(x + (int)canvas.textWidth(s) + 6, BUTTONS_X);
+  const int top = max(y - 4, 0), bottom = min(y + f.size + 14, SCREEN_H);
+  static uint16_t *before = (uint16_t *)ps_malloc(BUTTONS_X * 80 * 2);
+  uint16_t *pixels        = (uint16_t *)canvas.getBuffer();
+  const int w = right - left, h = min(bottom - top, 80);
+  if (!before || w <= 0) {
+    return;
+  }
+  for (int row = 0; row < h; row++) {
+    memcpy(&before[row * w], &pixels[(top + row) * SCREEN_W + left], w * 2);
+  }
+  for (int n = 0; n < 4; n++) {
+    text(f, 0x000000, x + (n & 1) * 4 - 2, y + (n & 2) * 2 - 2, s);
+  }
+  text(f, c, x, y, s);
+  const uint32_t MASK = 0x07E0F81F;   // green apart from red and blue, to mix them all at once
+  const uint32_t k    = percent * 32 / 100;
+  for (int row = 0; row < h; row++) {
+    uint16_t *p = &pixels[(top + row) * SCREEN_W + left];
+    for (int col = 0; col < w; col++) {
+      const uint16_t raw = before[row * w + col];
+      if (p[col] != raw) {
+        uint32_t a = __builtin_bswap16(raw), b = __builtin_bswap16(p[col]);
+        a      = (a | (a << 16)) & MASK;
+        b      = (b | (b << 16)) & MASK;
+        a      = ((a * (32 - k) + b * k) >> 5) & MASK;
+        p[col] = __builtin_bswap16((uint16_t)(a | (a >> 16)));
+      }
+    }
+  }
+}
+static int widthOf(HomeFont &f, const char *s) {
+  canvas.setFont(&f.font);
+  return canvas.textWidth(s);
+}
+
 static void drawMapView(const HomeData &d, const HomeTrackPoint *track, int length) {
-  const int x = 142, y = 130, w = 812, h = 500;
+  const bool map = d.mapExpected;   // without a map, the grid square is larger
+  const int x = map ? GRID_X : 142, y = map ? GRID_Y : 130, w = map ? GRID_W : 812, h = map ? GRID_H : 500;
   bool live     = d.gps >= HOME_PARKED;
   uint32_t cKey = live ? color->key : color->soft;
-  char line[48];
+  char line[48], name[8];
 
-  snprintf(line, sizeof(line), "%s%s", d.grid4, d.grid6);
-  text(B140, cKey, x + 36, y + 24, line);
-  drawBox(d, x, y, w, h);
-  drawTrack(track, length, x, y, w, h);
+  snprintf(name, sizeof(name), "%s%s", d.grid4, d.grid6);
   switch (d.gps) {
   case HOME_NEVER: strcpy(line, "No position yet"); break;
-  case HOME_LOST: snprintf(line, sizeof(line), "Last known grid  %s", d.lastSeen); break;
+  case HOME_LOST: snprintf(line, sizeof(line), map ? "Last seen  %s" : "Last known grid  %s", d.lastSeen); break;
   case HOME_PARKED: strcpy(line, "Parked"); break;
   default: snprintf(line, sizeof(line), "%s in %s %s", d.name[d.side], d.eta, d.etaUnit); break;
   }
-  text(live ? B52 : R52, live ? color->number : color->soft, x + 36, y + h - 84, line);
+  HomeFont &lineFont = live ? B52 : R52;
+
+  if (map) {
+    for (int edge : {x - 2, x + w}) {   // borders of the adjacent grids
+      canvas.fillRect(edge, 0, 2, SCREEN_H, rgb(color->border));
+    }
+    for (int edge : {y - 2, y + h}) {
+      canvas.fillRect(0, edge, BUTTONS_X, 2, rgb(color->border));
+    }
+    // the top line is easier to read on a darker map
+    uint16_t *pixels = (uint16_t *)canvas.getBuffer();
+    for (int row = 0; row < 58; row++) {
+      for (int col = 0; col < BUTTONS_X; col++) {
+        uint16_t &p = pixels[row * SCREEN_W + col];
+        p           = __builtin_bswap16((__builtin_bswap16(p) >> 2) & 0x39E7);   // a quarter of each color
+      }
+    }
+  } else {
+    text(B140, cKey, x + 36, y + 24, name);
+  }
+  drawBox(d, x, y, w, h, map);
+  drawTrack(track, length, x, y, w, h, map);
+  if (!map) {
+    text(lineFont, live ? color->number : color->soft, x + 36, y + h - 84, line);
+  } else {
+    const int DIM = 65;   // percent
+    mapText(B52, cKey, x + 16, y + 8, name, DIM + 15);
+    mapText(B40, live ? color->number : color->soft, x + 16, y + h - 52, line, DIM + 15);
+    for (int side : {NORTH, SOUTH}) {
+      const int wide = widthOf(B40, d.name[side]), gap = d.distance[side][0] ? 12 : 0;
+      const int left = x + (w - wide - gap - widthOf(B40, d.distance[side])) / 2, top = (side == NORTH) ? y - 52 : y + h + 10;
+      mapText(B40, cKey, left, top, d.name[side], DIM);
+      mapText(B40, color->number, left + wide + gap, top, d.distance[side], DIM);
+    }
+    for (int side : {WEST, EAST}) {
+      const int left = (side == WEST) ? 14 : x + w + 16;
+      mapText(B40, cKey, left, y + h / 2 - 44, d.name[side], DIM);
+      mapText(B40, color->number, left, y + h / 2, d.distance[side], DIM);
+    }
+  }
   if (live) {
     drawMarker(d, x + lroundf(d.x * w), y + lroundf(d.y * h));
   }
-  nameAndDistance(d, NORTH, x + w / 2, 66, cKey, color->number);
-  nameAndDistance(d, SOUTH, x + w / 2, 648, cKey, color->number);
-  sideLabel(d, WEST, 16, 318, cKey, color->number);
-  sideLabel(d, EAST, x + w + 16, 318, cKey, color->number);
+  if (!map) {
+    nameAndDistance(d, NORTH, x + w / 2, 66, cKey, color->number);
+    nameAndDistance(d, SOUTH, x + w / 2, 648, cKey, color->number);
+    sideLabel(d, WEST, 16, 318, cKey, color->number);
+    sideLabel(d, EAST, x + w + 16, 318, cKey, color->number);
+  }
 }
 
 void tab5DrawHome(const HomeData &d, const HomeTrackPoint *track, int trackLength) {
   if (tab5ImageVisible || !prepare()) {
     return;
   }
-  canvas.fillRect(0, 0, BUTTONS_X, SCREEN_H, TFT_BLACK);
+  const bool mapShown = d.mode == HOME_MAP && d.mapVersion && tab5MapCopy((uint16_t *)canvas.getBuffer(), SCREEN_W, tab5Night);
+  if (!mapShown) {
+    canvas.fillRect(0, 0, BUTTONS_X, SCREEN_H, TFT_BLACK);
+  }
+  if (d.mode == HOME_MAP) {
+    drawMapView(d, track, trackLength);   // the texts below go on top of it
+  }
   text(R36, d.warnStatus ? color->warn : color->soft, 32, 14, d.status);
   text(R36, color->soft, BUTTONS_X - 32, 14, d.clock, RIGHT);
   text(R36, pageColor(tab5SdColor(d.sdCard)), BUTTONS_X - 240, 14, tab5SdText(d.sdCard), RIGHT);
   switch (d.mode) {
   case HOME_COUNTDOWN: drawCountdownView(d); break;
-  case HOME_MAP: drawMapView(d, track, trackLength); break;
+  case HOME_MAP: break;
   default: drawGridView(d, track, trackLength); break;
   }
   present(0, BUTTONS_X);
@@ -339,11 +427,12 @@ const char *tab5SdText(int state) {
   case SD_IN: return "SD IN";
   case SD_SAVING: return "SAVING";
   case SD_FAILED: return "SD ERR";
+  case SD_READING: return "READING";
   default: return "NO SD";
   }
 }
 int tab5SdColor(int state) {
-  return (state == SD_IN) ? PC_KEY : (state == SD_SAVING) ? PC_WARN : PC_ALERT;
+  return (state == SD_IN) ? PC_KEY : (state == SD_SAVING || state == SD_READING) ? PC_WARN : PC_ALERT;
 }
 
 static const int MAX_STEPS = 450, MAX_BUTTONS = 32;

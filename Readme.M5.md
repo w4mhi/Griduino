@@ -8,7 +8,7 @@ The GPS and grid calculations are shared with the original Griduino. The screens
 
 *All pictures were taken on the device. The trip, position and saved file in them are made up.*
 
-**Contents:** [What it does](#what-it-does) · [Hardware](#hardware) · [Install](#install) · [Home screen](#home-screen) · [Tools](#tools) · [Settings](#settings) · [SD card](#tracks-on-the-sd-card) · [Source code](#source-code) · [Limits](#known-limits)
+**Contents:** [What it does](#what-it-does) · [Hardware](#hardware) · [Install](#install) · [Home screen](#home-screen) · [Tools](#tools) · [Settings](#settings) · [SD card](#tracks-on-the-sd-card) · [Map](#map-on-the-sd-card) · [Source code](#source-code) · [Limits](#known-limits)
 
 ## What it does
 
@@ -24,7 +24,7 @@ The GPS and grid calculations are shared with the original Griduino. The screens
 |---|---|
 | M5Stack Tab5 | The version with the ESP32-P4 |
 | [Adafruit Ultimate GPS, product 746](https://www.adafruit.com/product/746) | Connected with four wires |
-| microSD card, FAT32 | Optional, for saving tracks |
+| microSD card, FAT32 | Optional, for saving tracks and for the map |
 | BMP180 barometer | Optional. Tested with Adafruit's 10-DOF board, [product 1604](https://www.adafruit.com/product/1604), which is no longer sold |
 
 ### GPS wiring
@@ -105,7 +105,7 @@ The top line shows the satellites, the SD card and the time in UTC.
 
 ![Countdown view](docs/img/tab5/home-countdown.png)
 
-**Map** gives the most room to your track:
+**Map** shows your track on a map, with parts of the adjacent grids around yours. It needs a [map on the SD card](#map-on-the-sd-card); without one, the background is black:
 
 ![Map view](docs/img/tab5/home-map.png)
 
@@ -152,7 +152,8 @@ The barometer measures altitude more smoothly than the GPS, but it depends on th
 | **Announce a new grid** | *Speech* spells the grid, such as "D M 7 9". *Silent* also turns off the Morse signal for a lost GPS position |
 | **Which grids** | Announce every new 4-digit grid, or also the small 6-digit ones |
 | **Position from** | *Simulator* plays a made-up trip, for trying Griduino indoors. It returns to *GPS* after a restart |
-| **Send GPS data to USB** | Sends the GPS's NMEA messages to a computer |
+| **USB data** | Sends the GPS's NMEA messages to a computer |
+| **Map** | Shows the map in the Map view, when the SD card has one |
 | **Screen** | *Flipped* turns the picture upside down, for mounting the Tab5 the other way up |
 
 ## Tracks on the SD card
@@ -173,10 +174,19 @@ The top line shows when you can remove the card:
 |---|---|
 | **SD IN** (green) | Safe to remove |
 | **SAVING** (orange) | Leave the card in |
+| **READING** (orange) | Reading the map; leave the card in |
 | **SD ERR** (red) | The last save failed. The Save track page shows the likely reason |
 | **NO SD** (red) | No card found |
 
-Cards must be formatted as FAT32. Many cards of 64 GB or more are not, so format those on a computer first.
+Cards must be formatted as FAT32, which the Mac's Disk Utility calls *MS-DOS (FAT32)*. exFAT does not work. Many cards of 64 GB or more come as exFAT, so format those on a computer first.
+
+## Map on the SD card
+
+Put a map file in the folder `maps` of the SD card, for example `maps/world.pmtiles`. Griduino uses the first `.pmtiles` file it finds there. It must be a **vector** map in the [OpenMapTiles](https://openmaptiles.org/schema/) layout, which [Planetiler](https://github.com/onthegomap/planetiler) can make from OpenStreetMap data. A map of the whole world up to zoom level 7 is about 210 MB and shows coasts, rivers, forests, fields, parks, borders, main roads and towns. A file on a FAT32 card can be up to 4 GB.
+
+- The map is drawn once for each grid, which takes 1 to 3 seconds. Then it stays in memory, so you can remove the card until you enter the next grid.
+- Place names are in the local language. Names in other alphabets are shown in English or Latin letters, when the map has them.
+- The map must show the credit to OpenMapTiles and OpenStreetMap, so please keep it in pictures that you share.
 
 > [!CAUTION]
 > Track files show where you have been, including your home. Check a file before you share it.
@@ -206,7 +216,7 @@ These fixes in the shared code also apply to the Feather version:
 ## Known limits
 
 - **Not road-tested yet.** The countdown, the announcements while driving and daylight readability have only been tried while parked.
-- **Not tested:** Reformat, GPS cold start, a full SD card, and removing the card during a save.
+- **Not tested:** Reformat, GPS cold start, a full SD card, and removing the card while it is in use.
 - **Feather version:** it compiles with these changes, but has not been run on a Feather.
 - **Barometer:** only the BMP180 is supported on the Tab5. Its readings have not been compared with another barometer.
 - **Old style:** the Reformat progress screen still uses the original 320x240 drawing, enlarged.
@@ -214,3 +224,5 @@ These fixes in the shared code also apply to the Feather version:
 ## Credits
 
 Griduino was created by Barry Hansen, K7BWH (software) and John Vanderbeck, KM7O (hardware). The original project is [barry-ha/Griduino](https://github.com/barry-ha/Griduino). See [LICENSE](LICENSE) for its terms, and [tab5/fonts/LICENSE-Liberation.txt](tab5/fonts/LICENSE-Liberation.txt) for the fonts.
+
+The map in the pictures is © [OpenMapTiles](https://www.openmaptiles.org/) © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright).

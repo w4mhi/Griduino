@@ -13,9 +13,11 @@ from PIL import Image, ImageDraw, ImageFont
 
 TEXT = "".join(chr(c) for c in range(33, 127))
 GRID = "0123456789.-<:+ABCDEFGHIJKLMNOPQRabcdefghijklmnopqrstuvwx"   # locators and numbers
+LATIN = "".join(chr(c) for c in list(range(0xA1, 0x180)) + list(range(0x218, 0x21C)))   # accented letters in place names
 FONTS = [("r28", "Regular", 28, TEXT), ("r36", "Regular", 36, TEXT), ("r40", "Regular", 40, TEXT),
          ("r52", "Regular", 52, TEXT), ("b40", "Bold", 40, TEXT), ("b52", "Bold", 52, TEXT),
-         ("b96", "Bold", 96, GRID + "im"), ("b140", "Bold", 140, GRID), ("b270", "Bold", 270, "0123456789.-<:")]
+         ("b96", "Bold", 96, GRID + "im"), ("b140", "Bold", 140, GRID), ("b270", "Bold", 270, "0123456789.-<:"),
+         ("m24", "Regular", 24, TEXT + LATIN)]
 
 here = os.path.dirname(os.path.abspath(__file__))
 for name, style, size, chars in FONTS:

@@ -102,16 +102,17 @@ protected:
          ID_UNITS      = 40,
          ID_SOURCE     = 50,
          ID_NMEA       = 60,
-         ID_FLIP       = 70 };
+         ID_FLIP       = 70,
+         ID_MAP        = 80 };
   bool volumeChanged = false;
 
-  static const int LEFT = 24, RIGHT_COLUMN = 564, WIDTH = 516, HEIGHT = 92;
+  static const int LEFT = 24, RIGHT_COLUMN = 564, WIDTH = 516, HALF = 246, HEIGHT = 92;
   static int rowTop(int row) { return 92 + row * 156; }
 
-  void choice(int id, int x, int row, const char *name, int selected, const char *first, const char *second, const char *third = nullptr) {
+  void choice(int id, int x, int row, const char *name, int selected, const char *first, const char *second, const char *third = nullptr, int width = WIDTH) {
     const char *names[3] = {first, second, third};
     const int count      = third ? 3 : 2;
-    const int w          = (WIDTH - (count - 1) * 8) / count;
+    const int w          = (width - (count - 1) * 8) / count;
     tab5PageText(PF_R36, PC_SOFT, x, rowTop(row), name);
     for (int ii = 0; ii < count; ii++) {
       button(id + ii, x + ii * (w + 8), rowTop(row) + 46, w, HEIGHT, names[ii], ii == selected);
@@ -139,7 +140,8 @@ protected:
     choice(ID_BRIGHTNESS, LEFT, 3, "Brightness", homeView.getBrightness(), "Low", "Medium", "High");
     choice(ID_UNITS, RIGHT_COLUMN, 0, "Units", cfgUnits.isMetric ? 1 : 0, "Miles", "Kilometers");
     choice(ID_SOURCE, RIGHT_COLUMN, 1, "Position from", (fGetDataSource() == eGPSSIMULATOR) ? 1 : 0, "GPS", "Simulator");
-    choice(ID_NMEA, RIGHT_COLUMN, 2, "Send GPS data to USB", Tab5Access::isNmea() ? 1 : 0, "Off", "On");
+    choice(ID_NMEA, RIGHT_COLUMN, 2, "USB data", Tab5Access::isNmea() ? 1 : 0, "Off", "On", nullptr, HALF);
+    choice(ID_MAP, RIGHT_COLUMN + WIDTH - HALF, 2, "Map", homeView.getMap() ? 1 : 0, "Off", "On", nullptr, HALF);
     choice(ID_FLIP, RIGHT_COLUMN, 3, "Screen", Tab5Access::isFlipped() ? 1 : 0, "Normal", "Flipped");
   }
 
@@ -175,6 +177,8 @@ protected:
     case ID_SOURCE + 1: Tab5Access::setSimulator(true); break;
     case ID_NMEA: Tab5Access::setNmea(false); break;
     case ID_NMEA + 1: Tab5Access::setNmea(true); break;
+    case ID_MAP: homeView.setMap(false); break;
+    case ID_MAP + 1: homeView.setMap(true); break;
     case ID_FLIP:
     case ID_FLIP + 1:
       Tab5Access::setFlipped(id != ID_FLIP);

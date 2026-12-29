@@ -115,7 +115,7 @@ protected:
       color = PC_ALERT;
     } else {
       summary(s, sizeof(s));
-      line1 = "The card can be removed safely.";
+      line1 = (state == SD_READING) ? "Reading the map. Please leave the card in." : "The card can be removed safely.";
     }
     tab5PageText(PF_B52, color, 48, 120, s);
     tab5PageText(PF_R40, PC_INK, 48, 200, line1);
