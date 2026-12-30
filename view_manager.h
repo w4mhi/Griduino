@@ -80,6 +80,11 @@ enum VIEW_INDEX {
   MAINTENANCE_VIEW,      // .  clear track, restart, reformat
   TRACK_VIEW,            // .  save the track to the SD card
 #endif
+#if defined(GRIDUINO_PYPORTAL)
+  SETTINGS_VIEW,         // .  menu of settings
+  MAINTENANCE_VIEW,      // .  menu of seldom used settings
+  GPS_TEST_VIEW,         // .  satellites and their signal strength
+#endif
 };
 // clang-format on
 
@@ -129,6 +134,10 @@ public:
   }
 
   void nextSetting() {   // operator requested the next SETTINGS view
+#if defined(GRIDUINO_PYPORTAL)
+    showView(SETTINGS_VIEW);   // the PyPortal has a menu of settings
+    return;
+#endif
     int currentID = (currentView) ? currentView->screenID : -1;
     if (settingsPosition(currentID) == 0) {
       showView(settingsOrder[0]);   // from any normal view, start at the first settings view
@@ -217,5 +226,8 @@ extern ViewManager viewMgr;   // Griduino.ino, the one and only view manager
 inline void View::showProgressBar() {
   // draw marker for advancing through settings, eg, 3 of 11
   // our position comes from the order of 'settingsViewOrder' in Griduino.ino
+#if defined(GRIDUINO_PYPORTAL)
+  return;   // the settings are chosen from a menu, so there is no "3 of 11"
+#endif
   showProgressBar(viewMgr.settingsPosition(screenID), viewMgr.numSettingsViews());
 }

@@ -200,6 +200,9 @@ void DACMorseSender::setup() {
 #if !defined(GRIDUINO_TAB5)   // Tab5 version is at the end of this file
 void DACMorseSender::send_dit() {
   DACMorseSender::stop();   // don't let the ISR and blocking code both drive the DAC
+#if defined(GRIDUINO_PYPORTAL)
+  pyportalSpeakerOn();
+#endif
   float val;
 
   // send an entire waveform over and over until the DIT time is done
@@ -217,6 +220,9 @@ void DACMorseSender::send_dit() {
 
 void DACMorseSender::send_dah() {
   DACMorseSender::stop();   // don't let the ISR and blocking code both drive the DAC
+#if defined(GRIDUINO_PYPORTAL)
+  pyportalSpeakerOn();
+#endif
   float val;
 
   // send an entire waveform over and over until the DAH time is done
@@ -512,6 +518,9 @@ void DACMorseSender::startSending() {
   if (!timerReady) {
     initTimer();
   }
+#if defined(GRIDUINO_PYPORTAL)
+  pyportalSpeakerOn();
+#endif
 
   // stop anything in progress (fades out over 5 msec, then the ISR stops the timer)
   DACMorseSender::stop();

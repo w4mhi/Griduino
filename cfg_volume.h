@@ -50,6 +50,7 @@ extern AudioQSPI dacSpeech;   // spoken word (so we can play speech sample)
 // ========== class ViewVolume =================================
 class ViewVolume : public View {
   friend struct Tab5Access;   // the M5Stack Tab5 pages use the same functions
+  friend class ViewPySettings;   // the PyPortal settings menu shows the volume
 public:
   // ---------- public interface ----------
   // This derived class must implement the public interface:

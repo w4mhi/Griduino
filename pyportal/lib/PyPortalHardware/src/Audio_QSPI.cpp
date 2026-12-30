@@ -6,6 +6,62 @@
 
 volatile int32_t pyportalVolume = 0;
 
+// ----- speaker amplifier
+static const int SPEAKER_PIN     = 50;   // HIGH = on
+static bool speakerOn            = false;
+static uint32_t speakerLastSound = 0;
+
+// ----- supply voltage, measured with the second ADC because touch uses the first one
+int pyportalSupplyMillivolts() {
+  const uint32_t start = micros();   // never wait longer than 5 msec in total
+  auto inTime          = [&]() { return micros() - start < 5000; };
+  auto wait            = [&]() { while (ADC1->SYNCBUSY.reg && inTime()) {} };
+  wait();
+  ADC1->CTRLA.bit.ENABLE = 0;
+  wait();
+  SUPC->VREF.bit.SEL     = SUPC_VREF_SEL_1V0_Val;
+  SUPC->VREF.bit.VREFOE  = 1;
+  ADC1->REFCTRL.reg      = ADC_REFCTRL_REFSEL_INTREF;
+  ADC1->CTRLB.reg        = ADC_CTRLB_RESSEL_12BIT;
+  ADC1->AVGCTRL.reg      = 0;
+  ADC1->SAMPCTRL.reg     = 63;
+  ADC1->INPUTCTRL.reg    = ADC_INPUTCTRL_MUXPOS_SCALEDIOVCC | ADC_INPUTCTRL_MUXNEG_GND;   // a quarter of it
+  wait();
+  ADC1->CTRLA.bit.ENABLE = 1;
+  wait();
+  uint32_t value = 0;
+  for (int ii = 0; ii < 2; ii++) {   // the first one after a change is not reliable
+    ADC1->INTFLAG.reg     = ADC_INTFLAG_RESRDY;
+    ADC1->SWTRIG.bit.START = 1;
+    while (!ADC1->INTFLAG.bit.RESRDY) {
+      if (!inTime()) {
+        return 0;   // could not be measured
+      }
+    }
+    value = ADC1->RESULT.reg;
+  }
+  return value * 4000 / 4095;
+}
+
+void pyportalSpeakerOn() {
+  if (!speakerOn) {
+    speakerOn = true;
+    pinMode(SPEAKER_PIN, OUTPUT);
+    digitalWrite(SPEAKER_PIN, HIGH);
+    delay(20);   // it needs some time to start, or else the first sound is cut
+  }
+  speakerLastSound = millis();
+}
+
+void pyportalSpeakerIdle(bool busy) {
+  if (busy) {
+    speakerLastSound = millis();
+  } else if (speakerOn && millis() - speakerLastSound > 300) {   // msec
+    speakerOn = false;
+    digitalWrite(SPEAKER_PIN, LOW);
+  }
+}
+
 namespace {
 
 const int DAC_MIDPOINT = 2048;   // = exactly half of 2^12
@@ -129,6 +185,7 @@ bool AudioQSPI::play(const char *filename) {
   if (ok) {
     Watchdog.reset();                  // a 6-digit grid takes several seconds
     analogWrite(DAC0, DAC_MIDPOINT);   // the Arduino core turns on the DAC
+    pyportalSpeakerOn();
 
     ringHead     = 0;
     ringTail     = 0;
@@ -158,6 +215,7 @@ bool AudioQSPI::play(const char *filename) {
       stopTimer();
     }
     analogWrite(DAC0, DAC_MIDPOINT);
+    pyportalSpeakerIdle(true);   // the pause begins now
   }
   file.close();
   if (!ok) {

@@ -29,6 +29,10 @@ extern bool showTouchTargets;         // Griduino.ino
 extern Model *model;                  // "model" portion of model-view-controller
 extern Breadcrumbs trail;             // model of breadcrumb trail
 extern BarometerModel baroModel;      // singleton instance of the barometer model
+#if defined(GRIDUINO_PYPORTAL)
+#include "hardware.h"
+extern TftDisplay tft;                // Griduino.ino
+#endif
 extern WatchdogTimer wdt;             // singleton of Griduino's watchdog timer (model_watchdog.h)
 
 // ----- forward references
@@ -45,7 +49,8 @@ void show_logging_status();
 void start_watchdog(), stop_watchdog(), demo_hang(), demo_block(), demo_long_job_done_right();
 
 #if defined(GRIDUINO_PYPORTAL)
-void test_speech();
+void test_speech(), screenshot(), test_gps();
+extern void showGpsExample();   // Griduino.ino
 #endif
 
 // ----- table of commands
@@ -107,6 +112,8 @@ Command cmdList[] = {
 
 #if defined(GRIDUINO_PYPORTAL)
     {Newline, "test speech", test_speech},
+    {0, "test gps", test_gps},
+    {0, "screenshot", screenshot},   // use pyportal/screenshot.py
 #endif
 };
 const int numCmds = sizeof(cmdList) / sizeof(cmdList[0]);
@@ -179,6 +186,22 @@ void test_speech() {
     }
   }
   logger.log(COMMAND, CONSOLE, "test speech finished");
+}
+
+void test_gps() {
+  logger.log(COMMAND, CONSOLE, "test gps");
+  showGpsExample();
+}
+
+void screenshot() {
+  // send the picture as binary data: 16 bits per pixel, low byte first
+  uint16_t row[320];
+  Serial.print("\nSCREENSHOT 320 240\n");
+  for (int y = 0; y < tft.height(); y++) {
+    tft.readRow(y, row, TFT_D0, TFT_RD);
+    Serial.write((const uint8_t *)row, sizeof(row));
+  }
+  Serial.println();
 }
 #endif
 
@@ -379,6 +402,15 @@ void processCommand(char *cmd) {
   }
 
   removeCRLF(cmd);   // Arduino IDE can optionally add \r\n
+
+#if defined(GRIDUINO_PYPORTAL)
+  Point touch;   // "tap 160 120" does the same as touching the screen there
+  if (sscanf(cmd, "tap %d %d", &touch.x, &touch.y) == 2) {
+    logger.log(COMMAND, CONSOLE, "tap %d %d", touch.x, touch.y);
+    viewMgr.handleTouch(touch);
+    return;
+  }
+#endif
 
   logger.print(cmd);
   logger.print(": ");

@@ -48,6 +48,11 @@ ViewEvents        eventsView(&tft, EVENTS_VIEW);
 ViewGridCompass   compassView(&tft, COMPASS_VIEW);
 ViewGridCrossings gridCrossingsView(&tft, GRID_CROSSINGS_VIEW);
 ViewGridMain      gridView(&tft, GRID_VIEW);            // <-- this is the primary navigation view
+#if defined(GRIDUINO_PYPORTAL)
+ViewPySettings    settingsView(&tft, SETTINGS_VIEW);
+ViewPyMaintenance maintenanceView(&tft, MAINTENANCE_VIEW);
+ViewPyGpsTest     gpsTestView(&tft, GPS_TEST_VIEW);
+#endif
 #if defined(GRIDUINO_TAB5)
 ViewTab5Home      homeView(&tft, GRID_VIEW);            // <-- and this takes its place on the Tab5
 ViewTab5Tools     tab5Tools(&tft, TOOLS_VIEW);          // these replace the views with the same ID
@@ -83,6 +88,9 @@ View *allViews[] = {
     &tab5TenMile,        &tab5Settings,      &tab5Maintenance, &tab5Track,
     &tab5Boot,
     &tab5Altimeter,      &tab5Baro,
+#endif
+#if defined(GRIDUINO_PYPORTAL)
+    &settingsView,       &maintenanceView,   &gpsTestView,
 #endif
     &altimeterView,      &baroView,          &batteryView,
     &cfgAudioType,       &cfgAnnouncements,  &cfgGPS,

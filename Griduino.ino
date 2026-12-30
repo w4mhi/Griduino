@@ -356,6 +356,13 @@ BarometerModel baroModel;   // create instance of the model
 //==============================================================
 
 // define the screen sequence
+#if defined(GRIDUINO_PYPORTAL)
+extern ViewVolume volumeView;       // view_order.h, the settings menu shows their values
+extern ViewCfgAudioType cfgAudioType;
+extern ViewCfgNMEA cfgNMEA;
+extern ViewCfgUnits cfgUnits;
+#include "pyportal/view_pyportal.h"  // lists of settings
+#endif
 #if defined(GRIDUINO_TAB5)
 #include "tab5/view_tab5_home.h"   // full-size home screen
 #include "tab5/view_tab5_tools.h"  // tools
@@ -548,6 +555,13 @@ uint viewHelpTimeout = 8;             // seconds to show Help screen at startup
                                       // startup: initialized to about 10 seconds
                                       // command: initialized to a long time, several minutes
 
+#if defined(GRIDUINO_PYPORTAL)
+void showGpsExample() {   // for the USB command "test gps"
+  gpsTestView.showExample();
+  viewMgr.showView(GPS_TEST_VIEW);
+}
+#endif
+
 void setup() {
 
   // ----- read the watchdog's reset cause FIRST, before anything else can disturb it
@@ -577,7 +591,7 @@ void setup() {
   // On the Feather M4, this is the same pin as the little red LED, so don't use that LED
 #if defined(GRIDUINO_PYPORTAL)
   pinMode(SPEAKER_ENABLE, OUTPUT);
-  digitalWrite(SPEAKER_ENABLE, HIGH);
+  digitalWrite(SPEAKER_ENABLE, LOW);  // it is turned on for each sound
 #elif !defined(GRIDUINO_TAB5)
   pinMode(BMP_CS, OUTPUT);
   digitalWrite(BMP_CS, HIGH);
@@ -629,6 +643,8 @@ void setup() {
 
 #if defined(GRIDUINO_TAB5)
   homeView.loadConfig();              // restore home view and day/night, before anything is shown
+#elif defined(GRIDUINO_PYPORTAL)
+  settingsView.loadConfig();          // restore night colors, before anything is shown
 #endif
 
   // ----- first screen (splash)
@@ -847,6 +863,9 @@ void loop() {
       logger.log(NMEA, INFO, divider);
     }
     logger.log(NMEA, INFO, GPS.lastNMEA());
+#if defined(GRIDUINO_PYPORTAL)
+    gpsTestView.sentence(GPS.lastNMEA());   // signal strength of the satellites
+#endif
 
     // sentence received -- verify checksum, parse it
     // a tricky thing here is if we print the NMEA sentence, or data
@@ -1047,8 +1066,17 @@ void loop() {
 
   // exit “help” screen, show first working view
   else if ((viewMgr.current()->screenID == HELP_VIEW) && (viewHelpTimer > viewHelpTimeout)) {
+#if defined(GRIDUINO_PYPORTAL)
+    gpsTestView.showUntilFix();         // show what the GPS receives, then go to the main screen
+#else
+    viewMgr.showView(GRID_VIEW);
+#endif
+  }
+#if defined(GRIDUINO_PYPORTAL)
+  else if (gpsTestView.isFinished()) {
     viewMgr.showView(GRID_VIEW);
   }
+#endif
 
   // -----------------------------------------------
   // loop:      Logging tasks
@@ -1136,6 +1164,11 @@ void loop() {
   // a sense of how frequently the main loop is executing
 #if defined(GRIDUINO_TAB5)
   homeView.handleButtons();           // Home, Mode, Tools, Night
+#endif
+
+#if defined(GRIDUINO_PYPORTAL)
+  pyportalSpeakerIdle(DACMorseSender::isBusy());
+  gpsTestView.countPass();
 #endif
 
   wdt.setCheckpoint(CHK_CRAWLER);

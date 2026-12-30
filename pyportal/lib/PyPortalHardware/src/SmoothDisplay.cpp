@@ -1,6 +1,7 @@
 #include "SmoothDisplay.h"
 
-static const SmoothFont *const smoothFonts[] = {&smoothSmallest, &smoothSmall, &smoothBig, &smoothGiant};
+static const SmoothFont *const smoothFonts[] = {&smoothSmallest, &smoothSmall, &smoothBig, &smoothGiant,
+                                                &smoothTiny};
 
 // ----- remember the filled areas
 // Portrait orientation is used because some pages rotate the display to write vertical text
@@ -74,12 +75,22 @@ uint16_t SmoothDisplay::colorBehind(int x, int y) {
 
 void SmoothDisplay::fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color) {
   remember(x, y, w, h, color);
-  Adafruit_ILI9341::fillRect(x, y, w, h, color);
+  Adafruit_ILI9341::fillRect(x, y, w, h, shade(color));
 }
 
 void SmoothDisplay::writeFillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t color) {
   remember(x, y, w, h, color);
-  Adafruit_ILI9341::writeFillRect(x, y, w, h, color);
+  Adafruit_ILI9341::writeFillRect(x, y, w, h, shade(color));
+}
+
+// ----- night colors
+uint16_t SmoothDisplay::shade(uint16_t color) const {
+  if (!night) {
+    return color;
+  }
+  // brightness 0..1008, mostly from green and red, so that the blue backgrounds become almost black
+  int light = 5 * 2 * (color >> 11) + 9 * ((color >> 5) & 63) + 2 * 2 * (color & 31);
+  return (28 * light / 1008) << 11 | (30 * light / 1008) << 5 | (7 * light / 1008);
 }
 
 // ----- text
@@ -119,7 +130,7 @@ void SmoothDisplay::drawLetter(const SmoothFont *font, int index, int x, int y) 
   }
 
   // the 16 colors between background and text, in 5-6-5 bit format
-  uint16_t back = colorBehind(x + w / 2, y + h / 2), front = textcolor;
+  uint16_t back = shade(colorBehind(x + w / 2, y + h / 2)), front = shade(textcolor);
   uint16_t colors[16];
   for (int ii = 0; ii < 16; ii++) {
     int r      = ((front >> 11) * ii + (back >> 11) * (15 - ii) + 7) / 15;
@@ -153,5 +164,36 @@ void SmoothDisplay::drawLetter(const SmoothFont *font, int index, int x, int y) 
       }
     }
   }
+  endWrite();
+}
+
+// ----- screenshot
+// Adafruit's spiRead() is too fast for the picture memory, which needs about 0.4 usec per byte
+void SmoothDisplay::readRow(int y, uint16_t *pixels, int pinD0, int pinRD) {
+  PortGroup &port    = PORT->Group[g_APinDescription[pinD0].ulPort];
+  const int shift    = g_APinDescription[pinD0].ulPin;   // D0..D7 are consecutive bits
+  const uint32_t bus = 0xFFul << shift;
+
+  auto readByte = [&]() -> uint8_t {
+    digitalWrite(pinRD, LOW);
+    delayMicroseconds(1);
+    uint8_t value = port.IN.reg >> shift;
+    digitalWrite(pinRD, HIGH);
+    return value;
+  };
+
+  startWrite();
+  setAddrWindow(0, y, _width, 1);
+  writeCommand(0x2E);   // memory read
+  port.DIRCLR.reg = bus;
+  for (int bit = shift; bit < shift + 8; bit++) {
+    port.PINCFG[bit].bit.INEN = 1;
+  }
+  readByte();   // the first one has no data
+  for (int x = 0; x < _width; x++) {
+    uint8_t r = readByte(), g = readByte(), b = readByte();
+    pixels[x] = (r >> 3) << 11 | (g >> 2) << 5 | b >> 3;
+  }
+  port.DIRSET.reg = bus;
   endWrite();
 }

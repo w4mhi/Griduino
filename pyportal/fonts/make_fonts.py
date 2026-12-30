@@ -12,7 +12,8 @@ import sys
 from PIL import Image, ImageDraw, ImageFont
 
 FONTS = [("smoothSmallest", "Regular", 9), ("smoothSmall", "Regular", 12),
-         ("smoothBig", "Bold", 24), ("smoothGiant", "Regular", 36)]
+         ("smoothBig", "Bold", 24), ("smoothGiant", "Regular", 36),
+         ("smoothTiny", "Regular", 7)]   # for view_pyportal.h
 FIRST, LAST = 0x20, 0x7E
 
 out = ["// Made by pyportal/fonts/make_fonts.py from Liberation Sans (SIL Open Font License)",
