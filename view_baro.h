@@ -112,6 +112,9 @@ public:
   void updateScreen() override;
   void startScreen() override;
   bool onTouch(Point touch) override;
+#if defined(GRIDUINO_PYPORTAL)
+  bool isAvailable() override { return baroModel.connected; }
+#endif
   void setMetric(bool metric);
 
 protected:

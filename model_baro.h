@@ -105,6 +105,8 @@ public:
   float elevCorr = 0;   // todo: unused for now, review and change if needed
 
   // ----- init BMP380, BMP388 or BMP390 barometer
+  bool connected = false;   // true=begin() has found the barometer
+
   int begin(void) {
     int rc = 1;   // assume success
 
@@ -128,6 +130,7 @@ public:
       }
     }
 
+    connected = initialized;
     if (initialized) {
       //  IIR:
       //       An "infinite impulse response" filter intended to remove short-term

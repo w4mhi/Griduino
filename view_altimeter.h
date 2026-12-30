@@ -270,6 +270,11 @@ void ViewAltimeter::updateScreen() {
 #if !HAS_BAROMETER
   txtAltimeter[eBaroValue].print("--");
 #else
+#if defined(GRIDUINO_PYPORTAL)
+  if (!baroModel.connected) {
+    txtAltimeter[eBaroValue].print("--");
+  } else
+#endif
   if (cfgUnits.isMetric) {
     int precision = (abs(altMeters) < 10) ? 1 : 0;
     txtAltimeter[eBaroValue].print(altMeters, precision);

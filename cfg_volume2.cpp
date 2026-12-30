@@ -29,6 +29,7 @@
 */
 
 #include <Arduino.h>
+#include "hardware.h"   // for TftDisplay
 #include "Adafruit_ILI9341.h"   // TFT color display library
 #include "constants.h"          // Griduino constants and colors
 #include "logger.h"             // conditional printing to Serial port
@@ -39,7 +40,7 @@
 
 // ========== extern ===========================================
 extern Logger logger;             // Griduino.ino
-extern Adafruit_ILI9341 tft;      // Griduino.ino
+extern TftDisplay tft;      // Griduino.ino
 extern DACMorseSender dacMorse;   // morse code (so we can send audio samples)
 extern DS1804 volume;             // digital potentiometer
 

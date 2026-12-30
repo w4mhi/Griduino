@@ -197,7 +197,11 @@ protected:
     if (currentView) {
       for (int ii = 0; ii < numItems - 1; ii++) {
         if (list[ii] == currentView->screenID) {
-          return list[ii + 1];
+          int next = ii + 1;
+          while (next < numItems && !find(list[next])->isAvailable()) {
+            next++;
+          }
+          return (next < numItems) ? list[next] : homeID;
         }
       }
     }

@@ -72,6 +72,13 @@ public:
   }*/
 
   /**
+   * Can this view be shown? The "next view" arrow skips it when it depends on missing hardware
+   */
+  virtual bool isAvailable() {
+    return true;
+  }
+
+  /**
    * Call to load/save configuration from non-volatile RAM
    */
   virtual void loadConfig() {

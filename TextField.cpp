@@ -8,6 +8,7 @@
 */
 
 #include <Arduino.h>            // for "strncpy" and others
+#include "hardware.h"   // for TftDisplay
 #include "Adafruit_ILI9341.h"   // TFT color display library
 #include "constants.h"          // Griduino constants, colors and typedefs
 #include "TextField.h"          // Optimize TFT display text for proportional fonts
@@ -15,7 +16,7 @@
 
 // ========== extern ===========================================
 extern Logger logger;                // Griduino.ino
-extern Adafruit_ILI9341 tft;         // Griduino.ino  TODO: eliminate this global
+extern TftDisplay tft;         // Griduino.ino  TODO: eliminate this global
 extern void setFontSize(int font);   // Griduino.ino  TODO: eliminate this extern
 
 uint16_t TextField::cBackground;   // background color
@@ -95,7 +96,26 @@ void TextButton::print() {   // override base class: buttons draw their own outl
 #include "Fonts/FreeSans9pt7b.h"        // eFONTSMALLEST  9 pt
 // (built-in)                           // eFONTSYSTEM    8 pt
 
+#if defined(GRIDUINO_PYPORTAL)
+static void setSmoothFont(const SmoothFont &font) {
+  tft.setFont(&font.gfx);
+  tft.setTextSize(1);
+}
+#endif
+
 void setFontSize(int font) {
+#if defined(GRIDUINO_PYPORTAL)
+  switch (font) {   // the same sizes as below, but smooth
+  case eFONTGIANT:
+    return setSmoothFont(smoothGiant);
+  case eFONTBIG:
+    return setSmoothFont(smoothBig);
+  case eFONTSMALL:
+    return setSmoothFont(smoothSmall);
+  case eFONTSMALLEST:
+    return setSmoothFont(smoothSmallest);
+  }
+#endif
   // input: "font" = point size
   switch (font) {
   case 36:   // eFONTGIANT

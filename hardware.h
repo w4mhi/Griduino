@@ -108,6 +108,15 @@ inline void setBacklight(int brightness) { tab5SetBacklight(brightness); }
 inline void setBacklight(int brightness) { analogWrite(TFT_BL, brightness); }
 #endif
 
+// ------- display class
+#if defined(GRIDUINO_PYPORTAL)
+#include <SmoothDisplay.h>
+typedef SmoothDisplay TftDisplay;   // Adafruit_ILI9341 with smooth text
+#else
+#include <Adafruit_ILI9341.h>
+typedef Adafruit_ILI9341 TftDisplay;
+#endif
+
 // ------- speaker volume, for hardware without a volume chip
 // input and output: audio sample as distance from the DAC's midpoint
 #if defined(GRIDUINO_PYPORTAL)

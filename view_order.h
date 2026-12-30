@@ -19,11 +19,12 @@
             Other files use "view_manager.h" instead of "view_order.h"
 */
 
+#include "hardware.h"   // for TftDisplay
 #include "view_manager.h"   // decides which view to show next
 // The view classes are declared in the "view_xxx.h" and "cfg_xxx.h" files included by Griduino.ino
 
 // ========== extern ===========================================
-extern Adafruit_ILI9341 tft;   // Griduino.ino, every view draws on this display
+extern TftDisplay tft;   // Griduino.ino, every view draws on this display
 
 // alias names for all views are in view_manager.h
 

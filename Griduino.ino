@@ -153,7 +153,7 @@ void processCommand(char *cmd);                // commands.cpp
 
 // ---------- TFT display
 #if defined(GRIDUINO_PYPORTAL)
-Adafruit_ILI9341 tft = Adafruit_ILI9341(tft8bitbus, TFT_D0, TFT_WR, TFT_DC, TFT_CS, TFT_RST, TFT_RD);
+TftDisplay tft(tft8bitbus, TFT_D0, TFT_WR, TFT_DC, TFT_CS, TFT_RST, TFT_RD);
 #else
 Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC);
 #endif
@@ -509,7 +509,7 @@ void showSplashScreen() {
 
   viewMgr.showView(SCREEN1_VIEW);     // select animated splash screen, play entire animation once
 
-#if !defined(GRIDUINO_TAB5)           // Tab5 is ready sooner, and does not need to wait for USB
+#if !defined(GRIDUINO_TAB5) && !defined(GRIDUINO_PYPORTAL)   // these are ready sooner, and do not need to wait for USB
   while (waitSplashScreen <= 10) {    // idle any remaining time after showing animation
       delay(50);
       wdt.feedWatchdogNow();
@@ -540,7 +540,11 @@ void waitForSerial(int howLong) {
 // 3. help screen with touchscreen hints:  ~10 seconds
 
 elapsedSeconds viewHelpTimer;         // timer to show Help screen for only a few seconds at startup
+#if defined(GRIDUINO_PYPORTAL)
+uint viewHelpTimeout = 3;             // seconds to show Help screen at startup
+#else
 uint viewHelpTimeout = 8;             // seconds to show Help screen at startup
+#endif
                                       // startup: initialized to about 10 seconds
                                       // command: initialized to a long time, several minutes
 
@@ -599,7 +603,7 @@ void setup() {
   // ----- init serial monitor (do not "Serial.print" or "logger.log" before this, it won't show up in console)
   Serial.begin(115200);               // init for debugging in the Arduino IDE
 
-#if !defined(GRIDUINO_TAB5)           // on the Tab5, this would only delay the first picture
+#if !defined(GRIDUINO_TAB5) && !defined(GRIDUINO_PYPORTAL)   // this would only delay the first picture
   waitForSerial(2);                   // briefly wait for developer to connect debugging console
 #endif
 
@@ -1104,6 +1108,8 @@ void loop() {
     if (timeStatus() == timeSet) {
       #if defined(GRIDUINO_TAB5)
       if (baroModel.baro.isConnected())
+      #elif defined(GRIDUINO_PYPORTAL)
+      if (baroModel.connected)
       #endif
       #if HAS_BAROMETER
       baroModel.logPressure(rightnow);

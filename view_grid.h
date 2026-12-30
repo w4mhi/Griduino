@@ -109,8 +109,11 @@ public:
     drawAltitude();                                        // height above sea level
     drawCoinBatteryVoltage();                              // coin battery voltage
     drawNumSatellites();                                   // number of satellites
+#if defined(GRIDUINO_PYPORTAL)
+    if (baroModel.connected)
+#endif
 #if HAS_BAROMETER
-    drawTemperature(baroModel.getTemperature());           // query temperature from the C++ object, which is updated only by "performReading()"
+      drawTemperature(baroModel.getTemperature());           // query temperature from the C++ object, which is updated only by "performReading()"
 #endif
     drawPositionLL(model->gLatitude, model->gLongitude);   // lat-long of current position
     drawCompassPoints();                                   // show N-S-E-W compass points (disabled, it makes the screen too busy)

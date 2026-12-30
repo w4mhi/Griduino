@@ -7,6 +7,7 @@
 */
 
 #include <Arduino.h>             // for Serial, strlen()
+#include "hardware.h"   // for TftDisplay
 #include "constants.h"           // Griduino constants and colors
 #include "morse_dac.h"           // Morse code
 #include "save_restore.h"        // Configuration data in nonvolatile RAM
@@ -28,7 +29,7 @@ extern void setFontSize(int font);   // TextField.cpp
 extern void clearScreen();           // Griduino.ino
 
 // ----- globals
-extern Adafruit_ILI9341 tft;             // Griduino.ino
+extern TftDisplay tft;             // Griduino.ino
 extern DACMorseSender dacMorse;          // Morse code
 extern Model *model;                     // "model" portion of model-view-controller
 extern ViewGridMain gridView;            // view_grid.h
