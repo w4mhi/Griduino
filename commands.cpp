@@ -44,6 +44,10 @@ void log_level_debug(), log_level_fence(), log_level_info(), log_level_warning()
 void show_logging_status();
 void start_watchdog(), stop_watchdog(), demo_hang(), demo_block(), demo_long_job_done_right();
 
+#if defined(GRIDUINO_PYPORTAL)
+void test_speech();
+#endif
+
 // ----- table of commands
 #define Newline true   // use this to insert a CRLF before listing this command in help text
 struct Command {
@@ -100,6 +104,10 @@ Command cmdList[] = {
     {Newline, "demo hang",demo_hang},
     {0, "demo block", demo_block},
     {0, "demo longjobdoneright", demo_long_job_done_right},
+
+#if defined(GRIDUINO_PYPORTAL)
+    {Newline, "test speech", test_speech},
+#endif
 };
 const int numCmds = sizeof(cmdList) / sizeof(cmdList[0]);
 
@@ -155,6 +163,24 @@ void demo_long_job_done_right() {
   logger.log(COMMAND, CONSOLE, "demo wdt long job done right");
   wdt.demoLongJobDoneRight();
 }
+
+#if defined(GRIDUINO_PYPORTAL)
+#include <Audio_QSPI.h>
+extern AudioQSPI dacSpeech;   // Griduino.ino
+void test_speech() {
+  // say every letter and digit
+  logger.log(COMMAND, CONSOLE, "test speech");
+  const char names[] = "0123456789abcdefghijklmnopqrstuvwxyz";
+  for (const char *name = names; *name; name++) {
+    char filename[32];
+    snprintf(filename, sizeof(filename), "/audio/%c.wav", *name);
+    if (!dacSpeech.play(filename)) {
+      logger.log(COMMAND, ERROR, "cannot play %s", filename);
+    }
+  }
+  logger.log(COMMAND, CONSOLE, "test speech finished");
+}
+#endif
 
 void dump_kml() {
   logger.log(COMMAND, CONSOLE, "dump KML");

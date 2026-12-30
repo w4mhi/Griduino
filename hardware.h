@@ -55,7 +55,24 @@ On-board lights:
 // TFT display and SD card share the hardware SPI interface, and have
 // separate 'select' pins to identify the active device on the bus.
 
-#if defined(SAMD_SERIES)
+#if defined(GRIDUINO_PYPORTAL)
+// Adafruit PyPortal pin definitions, the display has an 8-bit parallel connection
+// https://learn.adafruit.com/adafruit-pyportal/pinouts
+#define TFT_D0  34   // TFT first of 8 data pins
+#define TFT_WR  26   // TFT write strobe
+#define TFT_RD  9    // TFT read strobe
+#define TFT_RST 24   // TFT reset
+#define TFT_BL  25   // TFT backlight
+#define TFT_CS  11   // TFT chip select pin
+#define TFT_DC  10   // TFT display/command pin
+#define BMP_CS  -1   // the optional barometer uses I2C
+
+#define SD_CD  33   // SD card detect pin
+#define SD_CCS 32   // SD card select pin
+
+#define SPEAKER_ENABLE 50   // HIGH = turn on the speaker amplifier
+
+#elif defined(SAMD_SERIES)
 // Adafruit Feather M4 Express pin definitions
 // To compile for Feather M0/M4, install "additional boards manager"
 // https://learn.adafruit.com/adafruit-feather-m4-express-atsamd51/setup
@@ -81,7 +98,7 @@ On-board lights:
 #endif
 
 // ------- Barometer
-#define HAS_BAROMETER 1   // on the Tab5 it is optional, see Adafruit_BMP3XX.h in tab5/lib
+#define HAS_BAROMETER 1   // on the Tab5 and PyPortal it is optional
 
 // ------- TFT backlight, 0..255
 #if defined(GRIDUINO_TAB5)
@@ -91,16 +108,32 @@ inline void setBacklight(int brightness) { tab5SetBacklight(brightness); }
 inline void setBacklight(int brightness) { analogWrite(TFT_BL, brightness); }
 #endif
 
+// ------- speaker volume, for hardware without a volume chip
+// input and output: audio sample as distance from the DAC's midpoint
+#if defined(GRIDUINO_PYPORTAL)
+#include <PyPortal.h>
+inline int applyVolume(int sample) { return pyportalScale(sample); }
+#else
+inline int applyVolume(int sample) { return sample; }
+#endif
+
 // ------- TFT 4-Wire Resistive Touch Screen configuration parameters
 #define XP_XM_OHMS 0   // Set to zero to receive raw pressure measurements
 
 #define START_TOUCH_PRESSURE 200   // Minimum pressure threshold considered start of "press"
 #define END_TOUCH_PRESSURE   50    // Maximum pressure threshold required before end of "press"
 
+#if defined(GRIDUINO_PYPORTAL)
+#define X_MIN_OHMS 170   // measured by tapping the four corners
+#define X_MAX_OHMS 880
+#define Y_MIN_OHMS 80
+#define Y_MAX_OHMS 905
+#else
 #define X_MIN_OHMS 100   // Expected range on touchscreen's X-axis readings
 #define X_MAX_OHMS 900
 #define Y_MIN_OHMS 100   // Expected range on touchscreen's Y-axis readings
 #define Y_MAX_OHMS 900
+#endif
 
 #if defined(GRIDUINO_TAB5)
 #define PIN_XP       -1
@@ -112,6 +145,25 @@ inline void setBacklight(int brightness) { analogWrite(TFT_BL, brightness); }
 #define PIN_VCS      0
 #define PIN_VUD      0
 #define PIN_VINC     0
+#elif defined(GRIDUINO_PYPORTAL)
+// ---------- Touch Screen pins - PyPortal
+// Griduino's X axis is the short side of the screen, and Y is the long side
+#define PIN_XP A5   // Adafruit "XL"
+#define PIN_XM A7   // Adafruit "XR"
+#define PIN_YP A6   // Adafruit "YU"
+#define PIN_YM A4   // Adafruit "YD"
+
+#define DAC_PIN     DAC0   // onboard DAC0 == pin A0
+#define PIN_SPEAKER DAC0   // uses DAC
+#define RED_LED     13     // diagnostics RED LED
+
+#define NUMPIXELS 1
+#define PIN_NEOPIXEL 2
+
+// there is no volume chip, see DS1804.h in pyportal/lib
+#define PIN_VCS  0
+#define PIN_VUD  0
+#define PIN_VINC 0
 #else
 // ---------- Touch Screen pins - Feather M4
 #define PIN_XP      A3     // Touchscreen X+ can be a digital pin

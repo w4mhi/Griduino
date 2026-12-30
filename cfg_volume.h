@@ -139,7 +139,7 @@ protected:
 #if defined(ARDUINO_ADAFRUIT_FEATHER_RP2040)
     // todo - add code to control new I2C volume control chip
 #else
-#if !defined(GRIDUINO_TAB5)
+#if !defined(GRIDUINO_TAB5) && !defined(GRIDUINO_PYPORTAL)
 #define PIN_VCS A1   // chip select pin for DS1804 volume control via SPI
     pinMode(PIN_VCS, OUTPUT);   // fix bug that somehow forgets this is an output pin
 #endif

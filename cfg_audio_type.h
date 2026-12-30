@@ -97,7 +97,11 @@ protected:
       // label              origin             size         touch-target
       // text               x,y                w,h            x,y              w,h    radius color  functionID
       {"Morse code",        gxButton, yRow1 - 26, 140, 40, {120, yRow1 - 42, 195, 62}, 4, cVALUE, MORSE},
+#if defined(GRIDUINO_PYPORTAL)
+      {"Speech",            gxButton, yRow2 - 26, 140, 40, {120, yRow2 - 32, 195, 52}, 4, cVALUE, SPEECH},
+#else
       {"Speech (disabled)", gxButton, yRow2 - 26, 140, 40, {120, yRow2 - 32, 195, 52}, 4, cFAINT, SPEECH},
+#endif
       {"No audio",          gxButton, yRow3 - 26, 140, 40, {120, yRow3 - 32, 195, 62}, 4, cVALUE, NO_AUDIO},
   };
   // clang-format on
@@ -122,7 +126,7 @@ protected:
 
   void setSpeech() {
     logger.log(CONFIG, INFO, "->->-> Clicked SPEECH button.");
-#if defined(GRIDUINO_TAB5)
+#if defined(GRIDUINO_TAB5) || defined(GRIDUINO_PYPORTAL)
     selectedAudio = SPEECH;   // works on this hardware
 #else
     selectedAudio = MORSE;   // 2024-01-03 disabled "SPEECH" temporarily because it's a crasher
@@ -258,7 +262,7 @@ void ViewCfgAudioType::loadConfig() {
         this->selectedAudio = MORSE;
         break;
       case SPEECH:
-#if defined(GRIDUINO_TAB5)
+#if defined(GRIDUINO_TAB5) || defined(GRIDUINO_PYPORTAL)
         this->selectedAudio = SPEECH;
         break;
 #endif

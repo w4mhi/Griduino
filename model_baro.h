@@ -108,7 +108,11 @@ public:
   int begin(void) {
     int rc = 1;   // assume success
 
+#if defined(GRIDUINO_PYPORTAL)
+    bool initialized = false;   // only I2C is possible
+#else
     bool initialized = baro.begin_SPI(bmp_cs);   // Griduino v4 pcb, SPI
+#endif
     if (initialized) {
       // success - SPI
       logger.log(BARO, INFO, "successfully initialized barometric sensor with SPI");

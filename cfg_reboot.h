@@ -139,7 +139,11 @@ enum buttonID {
     tft->setCursor(left, yRow1 + space * 2);
     tft->println("Check your external drives;");
     tft->setCursor(left, yRow1 + space * 3);
+#if defined(GRIDUINO_PYPORTAL)
+    tft->println("look for PORTALBOOT.");
+#else
     tft->println("look for FEATHERBOOT.");
+#endif
     tft->setCursor(left, yRow1 + space * 4);
     tft->println("Copy UF2 file to that drive.");
 

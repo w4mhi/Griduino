@@ -39,6 +39,7 @@
 
 #include <Arduino.h>     // for max() function
 #include <stdlib.h>      // for dtostrf() function
+#include "hardware.h"    // for applyVolume()
 #include "logger.h"      // conditional printing to Serial port
 #include "morse_dac.h"   // Morse sending class
 
@@ -207,7 +208,7 @@ void DACMorseSender::send_dit() {
     // step through one waveform
     for (int kk = 0; kk < sizeWavetable; kk++) {
       val = waveform[kk];   // lookup DAC setting from the table
-      analogWrite(DAC0, (int)val);
+      analogWrite(DAC0, dacOffset + applyVolume((int)val - dacOffset));
       delayMicroseconds(dacSampleTime);
     }
   }
@@ -224,7 +225,7 @@ void DACMorseSender::send_dah() {
     // step through one waveform
     for (int kk = 0; kk < sizeWavetable; kk++) {
       val = waveform[kk];   // lookup DAC setting from the table
-      analogWrite(DAC0, (int)val);
+      analogWrite(DAC0, dacOffset + applyVolume((int)val - dacOffset));
       delayMicroseconds(dacSampleTime);
     }
   }
@@ -493,7 +494,7 @@ extern "C" void TC4_Handler(void) {
   if (envelope > 0) {
     phase += phaseStep;
     int32_t sample = sineTable[phase >> 24];
-    writeDAC(DAC_MIDPOINT + (sample * envelope) / RAMP_SAMPLES);
+    writeDAC(DAC_MIDPOINT + applyVolume((sample * envelope) / RAMP_SAMPLES));
   } else {
     phase = 0;   // start each tone at zero crossing
     writeDAC(DAC_MIDPOINT);

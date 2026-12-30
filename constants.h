@@ -3,7 +3,11 @@
 // ------- Identity for splash screen and console --------
 #define PROGRAM_TITLE    "Griduino"
 #define PROGRAM_VERSION  "v1.17"
+#if defined(GRIDUINO_PYPORTAL)
+#define HARDWARE_VERSION "PyPortal"
+#else
 #define HARDWARE_VERSION "Rev 4"   // Rev 4 | Rev 7 | Rev 12 | Rev 14
+#endif
 #define PROGRAM_LINE1    "Barry K7BWH"
 #define PROGRAM_LINE2    "John KM7O"
 #define PROGRAM_VERDATE  PROGRAM_VERSION ", compiled " __DATE__

@@ -50,8 +50,8 @@ public:
   }
 
   float readCoinBatteryVoltage() {
-#if defined(GRIDUINO_TAB5)
-    return 0.0;   // the GPS coin battery is not wired to the Tab5
+#if defined(GRIDUINO_TAB5) || defined(GRIDUINO_PYPORTAL)
+    return 0.0;   // the GPS coin battery is not wired to the processor
 #else
 
     int coin_adc       = analogRead(BATTERY_ADC);

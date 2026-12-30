@@ -131,7 +131,9 @@
 #include "cfg_volume.h"               // config volume level
 #include "cfg_watchdog.h"             // config watchdog timer
 
-#if defined(SAMD_SERIES)
+#if defined(GRIDUINO_PYPORTAL)
+  // Adafruit PyPortal, see pyportal/platformio.ini
+#elif defined(SAMD_SERIES)
   #warning ----- Compiling for Arduino Feather M4 Express -----
 #elif defined(GRIDUINO_TAB5)
   // M5Stack Tab5, see tab5/platformio.ini
@@ -150,7 +152,11 @@
 void processCommand(char *cmd);                // commands.cpp
 
 // ---------- TFT display
+#if defined(GRIDUINO_PYPORTAL)
+Adafruit_ILI9341 tft = Adafruit_ILI9341(tft8bitbus, TFT_D0, TFT_WR, TFT_DC, TFT_CS, TFT_RST, TFT_RD);
+#else
 Adafruit_ILI9341 tft = Adafruit_ILI9341(TFT_CS, TFT_DC);
+#endif
 
 // ---------- Touch Screen
 Resistive_Touch_Screen tsn(PIN_XP, PIN_YP, PIN_XM, PIN_YM, XP_XM_OHMS);
@@ -174,8 +180,13 @@ Resistive_Touch_Screen tsn(PIN_XP, PIN_YP, PIN_XM, PIN_YM, XP_XM_OHMS);
 // Hardware serial port for USB
 Logger logger = Logger();
 
+#if defined(GRIDUINO_PYPORTAL)
+// GPS on the I2C connector, because Serial1 is wired to the PyPortal's Wi-Fi chip
+Adafruit_GPS GPS(&Wire);              // https://github.com/adafruit/Adafruit_GPS
+#else
 // Hardware serial port for GPS
 Adafruit_GPS GPS(&Serial1);           // https://github.com/adafruit/Adafruit_GPS
+#endif
 /* "Ultimate GPS" pin wiring is connected to a dedicated hardware serial port
     available on an Arduino Mega, Arduino Feather and others.
 
@@ -417,6 +428,7 @@ void announceGrid(const String gridName, int length) {
       }
       break;
 #endif
+      dacMorse.stop();                // Morse code and speech use the same DAC
       for (uint ii=0; ii<strlen(grid); ii++) {
 
         char myfile[32];
@@ -559,7 +571,10 @@ void setup() {
 
   // ----- deselect barometer before using the SPI bus it shares with the display
   // On the Feather M4, this is the same pin as the little red LED, so don't use that LED
-#if !defined(GRIDUINO_TAB5)
+#if defined(GRIDUINO_PYPORTAL)
+  pinMode(SPEAKER_ENABLE, OUTPUT);
+  digitalWrite(SPEAKER_ENABLE, HIGH);
+#elif !defined(GRIDUINO_TAB5)
   pinMode(BMP_CS, OUTPUT);
   digitalWrite(BMP_CS, HIGH);
 #endif
@@ -656,7 +671,7 @@ void setup() {
   // todo - Griduino PCB v7 has I2C volume control
 #else
   // Griduino PCB v4 has DS1804 volume control using SPI
-  #if !defined(GRIDUINO_TAB5)
+  #if !defined(GRIDUINO_TAB5) && !defined(GRIDUINO_PYPORTAL)
   pinMode(PIN_VCS, OUTPUT);           // fix bug that somehow forgets this is an output pin
   #endif
 
@@ -699,8 +714,11 @@ void setup() {
   }
 
   // ----- init BMP388 or BMP390 barometer
-#if defined(GRIDUINO_TAB5)
+#if defined(GRIDUINO_TAB5) || defined(GRIDUINO_PYPORTAL)
   baroModel.begin();                  // optional, the Barometer page tells if it is missing
+  #if defined(GRIDUINO_PYPORTAL)
+  Wire.setClock(400000);              // 4x faster GPS reading. Do this last, because begin() resets the speed
+  #endif
 #elif HAS_BAROMETER
   if (baroModel.begin()) {
     // success
@@ -795,8 +813,18 @@ void loop() {
   // loop:      Hardware tasks
   // -----------------------------------------------
   wdt.setCheckpoint(CHK_GPS_READ);
+#if defined(GRIDUINO_PYPORTAL)
+  // I2C cannot tell if data is waiting, so ask for it every few milliseconds.
+  // GPS.read() returns 0 when it had to fetch the next 32 characters: use them in the next pass
+  static elapsedMillis gpsPollTimer;
+  while (gpsPollTimer >= 5) {
+    if (GPS.read() == 0) {
+      gpsPollTimer = 0;
+    }
+#else
   while (Serial1.available()) {       // loop to drain the GPS serial buffer
     GPS.read();                       // if you can, read the GPS serial port every millisecond
+#endif
     if (GPS.newNMEAreceived()) {
       break;                          // parse and save this sentence before reading the next one
     }  
@@ -895,6 +923,7 @@ void loop() {
     ScreenPoint screenLoc;
     if (tsn.newScreenTap(&screenLoc, tft.getRotation())) {
 
+      logger.log(SCREEN, DEBUG, "Touched (%d,%d)", screenLoc.x, screenLoc.y);
       if (showTouchTargets) {
         showWhereTouched(screenLoc);   // debug: show where touched
       }

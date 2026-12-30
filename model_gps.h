@@ -104,6 +104,7 @@ public:
     GPS.begin(9600);   // 9600 NMEA is the default baud rate for Adafruit MTK GPS's
     delay(50);         // is delay really needed?
 
+#if !defined(GRIDUINO_PYPORTAL)   // PyPortal's GPS uses I2C, which has no baud rate
     /* ***** 576000 is for Adafruit Ultimate GPS only (Griduino PCB v4) */
     logger.log(GPS_SETUP, INFO, "Set GPS baud rate to 57600: ");
     logger.log(GPS_SETUP, INFO, PMTK_SET_BAUD_57600);
@@ -111,6 +112,7 @@ public:
     delay(50);
     GPS.begin(57600);
     delay(50);
+#endif
 
     logger.log(GPS_SETUP, INFO, "Turn on RMC (recommended minimum) and GGA (fix data) including altitude: ");
     logger.log(GPS_SETUP, INFO, PMTK_SET_NMEA_OUTPUT_RMCGGA);

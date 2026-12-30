@@ -1,0 +1,7 @@
+{
+  "name": "PyPortalHardware",
+  "version": "0.1.0",
+  "description": "Replaces the Feather M4 hardware that the Adafruit PyPortal does not have",
+  "platforms": "atmelsam",
+  "frameworks": "arduino"
+}
